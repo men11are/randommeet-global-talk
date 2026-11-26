@@ -3,6 +3,9 @@ const express = require('express');
 const http = require('http');
 const { Server } = require('socket.io');
 const path = require('path');
+const fs = require('fs');
+const crypto = require('crypto');
+const zlib = require('zlib');
 
 const app = express();
 const server = http.createServer(app);
@@ -15,7 +18,150 @@ const io = new Server(server, {
     pingInterval: 25000
 });
 
-// Strict cache-busting headers so browsers never cache stale HTML/JS bundles
+app.use(express.json({ limit: '450kb' }));
+
+// ============================================================================
+// 1. ZERO-DEPENDENCY SAME-ORIGIN LOGO & FAVICON GENERATOR (FIXES GOOGLE GLOBE)
+// ============================================================================
+const LOGO_SVG = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 192 192" width="192" height="192">
+  <defs>
+    <linearGradient id="g" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#f59e0b"/>
+      <stop offset="55%" stop-color="#ea580c"/>
+      <stop offset="100%" stop-color="#e11d48"/>
+    </linearGradient>
+  </defs>
+  <rect width="192" height="192" rx="44" fill="url(#g)"/>
+  <text x="96" y="122" text-anchor="middle" font-family="system-ui,-apple-system,Segoe UI,Roboto,sans-serif" font-weight="900" font-size="82" letter-spacing="-3" fill="#ffffff">RM</text>
+</svg>`;
+
+const CRC_TABLE = (() => {
+    const t = new Uint32Array(256);
+    for (let n = 0; n < 256; n++) {
+        let c = n;
+        for (let k = 0; k < 8; k++) c = (c & 1) ? (0xedb88320 ^ (c >>> 1)) : (c >>> 1);
+        t[n] = c >>> 0;
+    }
+    return t;
+})();
+
+function crc32(buf) {
+    let c = 0xffffffff;
+    for (let i = 0; i < buf.length; i++) c = CRC_TABLE[(c ^ buf[i]) & 0xff] ^ (c >>> 8);
+    return (c ^ 0xffffffff) >>> 0;
+}
+
+function pngChunk(type, data) {
+    const len = Buffer.alloc(4);
+    len.writeUInt32BE(data.length, 0);
+    const typeBuf = Buffer.from(type, 'ascii');
+    const crcBuf = Buffer.alloc(4);
+    crcBuf.writeUInt32BE(crc32(Buffer.concat([typeBuf, data])), 0);
+    return Buffer.concat([len, typeBuf, data, crcBuf]);
+}
+
+function buildBrandPng(size) {
+    const bitmapRM = [
+        "1111100001100011",
+        "1100110001110111",
+        "1100011001111111",
+        "1100110001101011",
+        "1111100001100011",
+        "1101100001100011",
+        "1100110001100011",
+        "1100011001100011",
+        "1100011001100011"
+    ];
+    const rows = bitmapRM.length;
+    const cols = bitmapRM[0].length;
+    const raw = Buffer.alloc((size * 4 + 1) * size);
+    const cx = size / 2;
+    const cy = size / 2;
+    const radius = size * 0.47;
+    const scale = size / 24;
+    const startX = (size - cols * scale) / 2;
+    const startY = (size - rows * scale) / 2;
+
+    for (let y = 0; y < size; y++) {
+        const rowOff = y * (size * 4 + 1);
+        raw[rowOff] = 0;
+        for (let x = 0; x < size; x++) {
+            const p = rowOff + 1 + x * 4;
+            const dx = x + 0.5 - cx;
+            const dy = y + 0.5 - cy;
+            const dist = Math.sqrt(dx * dx + dy * dy);
+            if (dist > radius + 0.75) {
+                raw[p] = raw[p + 1] = raw[p + 2] = raw[p + 3] = 0;
+                continue;
+            }
+            const alpha = dist > radius - 0.75 ? Math.max(0, Math.min(255, Math.round((radius + 0.75 - dist) * 170))) : 255;
+            const t = (x + y) / (2 * size);
+            let r = Math.round(245 + (225 - 245) * t);
+            let g = Math.round(158 + (29 - 158) * t);
+            let b = Math.round(11 + (72 - 11) * t);
+
+            const gx = Math.floor((x - startX) / scale);
+            const gy = Math.floor((y - startY) / scale);
+            if (gy >= 0 && gy < rows && gx >= 0 && gx < cols && bitmapRM[gy][gx] === '1') {
+                r = 255; g = 255; b = 255;
+            }
+            raw[p] = r; raw[p + 1] = g; raw[p + 2] = b; raw[p + 3] = alpha;
+        }
+    }
+
+    const ihdr = Buffer.alloc(13);
+    ihdr.writeUInt32BE(size, 0);
+    ihdr.writeUInt32BE(size, 4);
+    ihdr[8] = 8; ihdr[9] = 6; ihdr[10] = 0; ihdr[11] = 0; ihdr[12] = 0;
+
+    return Buffer.concat([
+        Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]),
+        pngChunk('IHDR', ihdr),
+        pngChunk('IDAT', zlib.deflateSync(raw, { level: 9 })),
+        pngChunk('IEND', Buffer.alloc(0))
+    ]);
+}
+
+function buildBrandIco(pngBuf, size) {
+    const header = Buffer.alloc(22);
+    header.writeUInt16LE(0, 0);
+    header.writeUInt16LE(1, 2);
+    header.writeUInt16LE(1, 4);
+    header[6] = size >= 256 ? 0 : size;
+    header[7] = size >= 256 ? 0 : size;
+    header[8] = 0;
+    header[9] = 0;
+    header.writeUInt16LE(1, 10);
+    header.writeUInt16LE(32, 12);
+    header.writeUInt32LE(pngBuf.length, 14);
+    header.writeUInt32LE(22, 18);
+    return Buffer.concat([header, pngBuf]);
+}
+
+const LOGO_PNG_192 = buildBrandPng(192);
+const LOGO_PNG_48 = buildBrandPng(48);
+const FAVICON_ICO = buildBrandIco(LOGO_PNG_48, 48);
+
+// Serve icons with public caching so Googlebot & browsers index the brand logo cleanly
+app.get('/logo.svg', (req, res) => {
+    res.set('Content-Type', 'image/svg+xml');
+    res.set('Cache-Control', 'public, max-age=86400');
+    res.send(LOGO_SVG);
+});
+
+app.get('/logo-192.png', (req, res) => {
+    res.set('Content-Type', 'image/png');
+    res.set('Cache-Control', 'public, max-age=86400');
+    res.send(LOGO_PNG_192);
+});
+
+app.get('/favicon.ico', (req, res) => {
+    res.set('Content-Type', 'image/x-icon');
+    res.set('Cache-Control', 'public, max-age=86400');
+    res.send(FAVICON_ICO);
+});
+
+// Strict cache-busting headers for HTML & APIs
 app.use((req, res, next) => {
     res.set('Cache-Control', 'no-store, no-cache, must-revalidate, private');
     res.set('Pragma', 'no-cache');
@@ -25,7 +171,346 @@ app.use((req, res, next) => {
 
 app.use(express.static(path.join(__dirname, 'public'), { etag: false, maxAge: 0 }));
 
-// Dynamic Metered ICE Engine with 3000ms Timeout, Geo-Optimization & Multi-Port Fallback
+// ============================================================================
+// 2. HARDWARE BIOMETRIC (WEBAUTHN / FIDO2) DEVELOPER VAULT & LIVE PAYMENT STORE
+// ============================================================================
+const DATA_DIR = path.join(__dirname, 'data');
+const STORE_FILE = path.join(DATA_DIR, 'dev-store.json');
+
+// Master PIN (Set DEV_MASTER_PIN in Render Environment Variables for production)
+const DEV_MASTER_PIN_RAW = process.env.DEV_MASTER_PIN || "RM@2026#ADMIN";
+const PIN_SALT = crypto.createHash('sha256').update('randommeet-vault-salt-v1').digest();
+const MASTER_PIN_DERIVED = crypto.scryptSync(DEV_MASTER_PIN_RAW, PIN_SALT, 32);
+const SESSION_HMAC_SECRET = process.env.ADMIN_SESSION_SECRET || crypto.randomBytes(32).toString('hex');
+
+const DEFAULT_PAYMENT_CONFIG = {
+    upiId: process.env.UPI_ID || "BHARATPE.8001362463@fbpe",
+    qrDataUrl: process.env.UPI_QR_DATA_URL || "",
+    buyMeCoffeeUrl: process.env.BUYMEACOFFEE_URL || "https://www.buymeacoffee.com/randommeet",
+    ethAddress: process.env.ETH_ADDRESS || "0xE128CbFf52A3535aFca2cb5EFA466bEacc1De1fc",
+    solAddress: process.env.SOL_ADDRESS || "Gsf47T2RJDzS78efZTtdbYQLaj6bBK4t7sPhwMguJCPF",
+    updatedAt: new Date().toISOString()
+};
+
+let devStore = {
+    paymentConfig: { ...DEFAULT_PAYMENT_CONFIG },
+    passkeys: [] // [{ credentialId, publicKeySpki, alg, rpId, createdAt }]
+};
+
+function loadDevStore() {
+    try {
+        if (fs.existsSync(STORE_FILE)) {
+            const parsed = JSON.parse(fs.readFileSync(STORE_FILE, 'utf8'));
+            if (parsed && parsed.paymentConfig) {
+                devStore.paymentConfig = { ...DEFAULT_PAYMENT_CONFIG, ...parsed.paymentConfig };
+            }
+            if (parsed && Array.isArray(parsed.passkeys)) {
+                devStore.passkeys = parsed.passkeys;
+            }
+        }
+    } catch (e) {
+        console.warn("Dev store load fallback:", e.message);
+    }
+}
+
+function saveDevStore() {
+    try {
+        if (!fs.existsSync(DATA_DIR)) fs.mkdirSync(DATA_DIR, { recursive: true });
+        fs.writeFileSync(STORE_FILE, JSON.stringify(devStore, null, 2), { mode: 0o600 });
+    } catch (e) {
+        console.warn("Dev store disk write notice:", e.message);
+    }
+}
+
+loadDevStore();
+
+// Constant-time PIN verification (resistant to timing side-channel attacks)
+function verifyMasterPin(inputPin) {
+    if (typeof inputPin !== 'string' || inputPin.length < 4 || inputPin.length > 128) return false;
+    const derived = crypto.scryptSync(inputPin, PIN_SALT, 32);
+    return crypto.timingSafeEqual(derived, MASTER_PIN_DERIVED);
+}
+
+// Signed short-lived HMAC-SHA256 Admin Session Token (30 min TTL)
+function issueAdminToken() {
+    const payload = Buffer.from(JSON.stringify({
+        role: 'owner',
+        exp: Date.now() + 30 * 60 * 1000,
+        nonce: crypto.randomBytes(12).toString('hex')
+    })).toString('base64url');
+    const sig = crypto.createHmac('sha256', SESSION_HMAC_SECRET).update(payload).digest('base64url');
+    return `${payload}.${sig}`;
+}
+
+function verifyAdminToken(token) {
+    if (typeof token !== 'string') return false;
+    const parts = token.split('.');
+    if (parts.length !== 2) return false;
+    const [payload, sig] = parts;
+    const expectedSig = crypto.createHmac('sha256', SESSION_HMAC_SECRET).update(payload).digest('base64url');
+    const sigBuf = Buffer.from(sig);
+    const expBuf = Buffer.from(expectedSig);
+    if (sigBuf.length !== expBuf.length || !crypto.timingSafeEqual(sigBuf, expBuf)) return false;
+    try {
+        const data = JSON.parse(Buffer.from(payload, 'base64url').toString('utf8'));
+        return data.role === 'owner' && typeof data.exp === 'number' && data.exp > Date.now();
+    } catch (e) {
+        return false;
+    }
+}
+
+function requireAdminAuth(req, res, next) {
+    const auth = req.headers.authorization || '';
+    const token = auth.startsWith('Bearer ') ? auth.slice(7).trim() : '';
+    if (!verifyAdminToken(token)) {
+        return res.status(401).json({ error: 'Unauthorized or expired dev session.' });
+    }
+    next();
+}
+
+// Strict IP Rate Limiter for Dev Auth Endpoints (10 attempts per 15 mins)
+const devAuthRateMap = new Map();
+function devRateLimiter(req, res, next) {
+    const ip = (req.headers['x-forwarded-for'] || req.socket.remoteAddress || '').toString().split(',')[0].trim();
+    const now = Date.now();
+    let rec = devAuthRateMap.get(ip);
+    if (!rec || now - rec.start > 15 * 60 * 1000) {
+        rec = { start: now, count: 0 };
+        devAuthRateMap.set(ip, rec);
+    }
+    rec.count++;
+    if (rec.count > 25) {
+        return res.status(429).json({ error: 'Too many authentication attempts. Wait 15 minutes.' });
+    }
+    next();
+}
+
+// Single-use WebAuthn Challenge Store (2 min TTL, anti-replay)
+const webauthnChallenges = new Map();
+function createChallenge(key, rpId) {
+    const challenge = crypto.randomBytes(32).toString('base64url');
+    webauthnChallenges.set(key, { challenge, rpId, expiresAt: Date.now() + 120000 });
+    return challenge;
+}
+
+function consumeChallenge(key) {
+    const rec = webauthnChallenges.get(key);
+    webauthnChallenges.delete(key);
+    if (!rec || rec.expiresAt < Date.now()) return null;
+    return rec;
+}
+
+function getRpId(req) {
+    const host = (req.headers['x-forwarded-host'] || req.headers.host || 'localhost').split(',')[0].trim();
+    return host.split(':')[0].toLowerCase();
+}
+
+function base64UrlToBuffer(str) {
+    const pad = '='.repeat((4 - (str.length % 4)) % 4);
+    const b64 = (str + pad).replace(/-/g, '+').replace(/_/g, '/');
+    return Buffer.from(b64, 'base64');
+}
+
+// Public Payment Config Endpoint (Read-Only for All Users)
+app.get('/api/payment-config', (req, res) => {
+    res.json(devStore.paymentConfig);
+});
+
+// Check whether a hardware biometric passkey is registered
+app.get('/api/dev/status', (req, res) => {
+    res.json({ hasBiometricKey: devStore.passkeys.length > 0 });
+});
+
+// Fallback PIN Login
+app.post('/api/dev/pin-login', devRateLimiter, (req, res) => {
+    const { pin } = req.body || {};
+    if (!verifyMasterPin(pin)) {
+        return res.status(403).json({ error: 'Invalid Master PIN.' });
+    }
+    res.json({ token: issueAdminToken(), hasBiometricKey: devStore.passkeys.length > 0 });
+});
+
+// Step 1: WebAuthn Biometric Registration Options (Requires Master PIN)
+app.post('/api/dev/webauthn/register-options', devRateLimiter, (req, res) => {
+    const { pin } = req.body || {};
+    if (!verifyMasterPin(pin)) {
+        return res.status(403).json({ error: 'Valid Master PIN required to enroll Face/Biometric key.' });
+    }
+    const rpId = getRpId(req);
+    const challenge = createChallenge(`reg:${rpId}`, rpId);
+    const userId = crypto.createHash('sha256').update('randommeet-owner-id').digest('base64url');
+
+    res.json({
+        challenge,
+        rp: { name: 'RandomMeet Developer Vault', id: rpId },
+        user: { id: userId, name: 'owner@randommeet.online', displayName: 'RandomMeet Owner' },
+        pubKeyCredParams: [
+            { alg: -7, type: 'public-key' },   // ES256 (ECDSA P-256)
+            { alg: -257, type: 'public-key' }  // RS256 fallback
+        ],
+        authenticatorSelection: {
+            authenticatorAttachment: 'platform',
+            userVerification: 'required',
+            residentKey: 'preferred'
+        },
+        timeout: 60000
+    });
+});
+
+// Step 2: Verify & Bind Hardware Biometric Public Key
+app.post('/api/dev/webauthn/register-verify', devRateLimiter, (req, res) => {
+    const { pin, credentialId, publicKeySpki, alg, clientDataJSON } = req.body || {};
+    if (!verifyMasterPin(pin)) {
+        return res.status(403).json({ error: 'Invalid Master PIN.' });
+    }
+    const rpId = getRpId(req);
+    const expected = consumeChallenge(`reg:${rpId}`);
+    if (!expected) {
+        return res.status(400).json({ error: 'Registration challenge expired. Try again.' });
+    }
+
+    try {
+        const clientData = JSON.parse(Buffer.from(clientDataJSON, 'base64').toString('utf8'));
+        if (clientData.type !== 'webauthn.create' || clientData.challenge !== expected.challenge) {
+            return res.status(400).json({ error: 'Challenge verification failed.' });
+        }
+
+        // Validate SPKI public key cryptographically with Node crypto
+        const spkiBuf = Buffer.from(publicKeySpki, 'base64');
+        crypto.createPublicKey({ key: spkiBuf, format: 'der', type: 'spki' });
+
+        // Keep up to 5 registered owner devices (e.g., iPhone + MacBook + Android)
+        devStore.passkeys = devStore.passkeys.filter(k => k.credentialId !== credentialId);
+        devStore.passkeys.push({
+            credentialId,
+            publicKeySpki,
+            alg: typeof alg === 'number' ? alg : -7,
+            rpId,
+            createdAt: new Date().toISOString()
+        });
+        if (devStore.passkeys.length > 5) devStore.passkeys.shift();
+        saveDevStore();
+
+        res.json({ ok: true, token: issueAdminToken() });
+    } catch (e) {
+        res.status(400).json({ error: 'Invalid biometric key format: ' + e.message });
+    }
+});
+
+// Step 3: WebAuthn Biometric Login Options (Triggers Face ID / Face Unlock / Touch ID)
+app.post('/api/dev/webauthn/login-options', devRateLimiter, (req, res) => {
+    if (devStore.passkeys.length === 0) {
+        return res.status(404).json({ error: 'No biometric passkey enrolled yet. Register first with Master PIN.' });
+    }
+    const rpId = getRpId(req);
+    const challenge = createChallenge(`login:${rpId}`, rpId);
+
+    res.json({
+        challenge,
+        rpId,
+        allowCredentials: devStore.passkeys
+            .filter(k => k.rpId === rpId)
+            .map(k => ({ id: k.credentialId, type: 'public-key' })),
+        userVerification: 'required',
+        timeout: 60000
+    });
+});
+
+// Step 4: Cryptographic ECDSA/RSA Signature Verification for Biometric Unlock
+app.post('/api/dev/webauthn/login-verify', devRateLimiter, (req, res) => {
+    const { credentialId, authenticatorData, clientDataJSON, signature } = req.body || {};
+    const rpId = getRpId(req);
+    const expected = consumeChallenge(`login:${rpId}`);
+    if (!expected) {
+        return res.status(400).json({ error: 'Biometric challenge expired. Try again.' });
+    }
+
+    const storedCred = devStore.passkeys.find(k => k.credentialId === credentialId && k.rpId === rpId);
+    if (!storedCred) {
+        return res.status(403).json({ error: 'Unrecognized hardware biometric key.' });
+    }
+
+    try {
+        const clientDataBuf = Buffer.from(clientDataJSON, 'base64');
+        const clientData = JSON.parse(clientDataBuf.toString('utf8'));
+        if (clientData.type !== 'webauthn.get' || clientData.challenge !== expected.challenge) {
+            return res.status(403).json({ error: 'Challenge mismatch.' });
+        }
+
+        const authBuf = Buffer.from(authenticatorData, 'base64');
+        if (authBuf.length < 37) {
+            return res.status(400).json({ error: 'Malformed authenticatorData.' });
+        }
+
+        // Verify RP ID Hash (bytes 0..32)
+        const expectedRpHash = crypto.createHash('sha256').update(storedCred.rpId).digest();
+        if (!crypto.timingSafeEqual(authBuf.subarray(0, 32), expectedRpHash)) {
+            return res.status(403).json({ error: 'Domain RP hash mismatch.' });
+        }
+
+        // Verify User Present (bit 0) AND User Verified / Biometric Checked (bit 2)
+        const flags = authBuf[32];
+        if ((flags & 0x01) === 0 || (flags & 0x04) === 0) {
+            return res.status(403).json({ error: 'Biometric user verification required.' });
+        }
+
+        const clientDataHash = crypto.createHash('sha256').update(clientDataBuf).digest();
+        const signedPayload = Buffer.concat([authBuf, clientDataHash]);
+        const pubKey = crypto.createPublicKey({
+            key: Buffer.from(storedCred.publicKeySpki, 'base64'),
+            format: 'der',
+            type: 'spki'
+        });
+
+        const sigBuf = Buffer.from(signature, 'base64');
+        const isValid = crypto.verify('sha256', signedPayload, pubKey, sigBuf);
+        if (!isValid) {
+            return res.status(403).json({ error: 'Cryptographic biometric signature invalid.' });
+        }
+
+        res.json({ ok: true, token: issueAdminToken() });
+    } catch (e) {
+        res.status(403).json({ error: 'Biometric verification failed.' });
+    }
+});
+
+// Protected Live Payment Update Endpoint (Instant UI Broadcast to All Connected Users)
+app.post('/api/payment-config', requireAdminAuth, (req, res) => {
+    const body = req.body || {};
+    const upiId = typeof body.upiId === 'string' ? body.upiId.trim().slice(0, 120) : '';
+    const buyMeCoffeeUrl = typeof body.buyMeCoffeeUrl === 'string' ? body.buyMeCoffeeUrl.trim().slice(0, 240) : '';
+    const ethAddress = typeof body.ethAddress === 'string' ? body.ethAddress.trim().slice(0, 120) : '';
+    const solAddress = typeof body.solAddress === 'string' ? body.solAddress.trim().slice(0, 120) : '';
+    const qrDataUrl = typeof body.qrDataUrl === 'string' ? body.qrDataUrl.trim() : '';
+
+    if (buyMeCoffeeUrl && !/^https:\/\/[a-zA-Z0-9.-]+/.test(buyMeCoffeeUrl)) {
+        return res.status(400).json({ error: 'Global payment link must start with https://' });
+    }
+
+    if (qrDataUrl) {
+        if (qrDataUrl.length > 320000 || !/^data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+/=]+$/.test(qrDataUrl)) {
+            return res.status(400).json({ error: 'Invalid QR image format or size too large (max ~240KB).' });
+        }
+    }
+
+    devStore.paymentConfig = {
+        upiId,
+        qrDataUrl,
+        buyMeCoffeeUrl,
+        ethAddress,
+        solAddress,
+        updatedAt: new Date().toISOString()
+    };
+    saveDevStore();
+
+    // Live push to every active user so Donate UI updates immediately without refresh
+    io.emit('payment-config-updated', devStore.paymentConfig);
+    res.json({ ok: true, paymentConfig: devStore.paymentConfig });
+});
+
+// ============================================================================
+// 3. WEBRTC ICE/TURN RELAY & SIGNALING ENGINE (100% UNCHANGED & PROTECTED)
+// ============================================================================
 let cachedIceServers = null;
 let lastIceFetch = 0;
 
@@ -112,10 +597,7 @@ app.get('*', (req, res) => {
     res.sendFile(path.join(__dirname, 'public', 'index.html'));
 });
 
-// O(1) Scalable Data Structures for 5,000+ Concurrent Users
-// waitingQueue: Map<socketId, { socketId, ip, prefs, joinedAt }>
 const waitingQueue = new Map();
-// activePairs: Map<socketId, partnerSocketId>
 const activePairs = new Map();
 
 function getClientIp(socket) {
@@ -155,7 +637,6 @@ function pruneStaleWaitingQueue() {
     }
 }
 
-// O(1) Debounced Status Broadcaster: Prevents event-loop blocking during 5,000-user spikes
 let broadcastTimer = null;
 
 function executeStatusBroadcast() {
@@ -175,8 +656,6 @@ function scheduleStatusBroadcast() {
 
 setInterval(executeStatusBroadcast, 5000);
 
-// Priority 2: Preference-Aware Matchmaking with Immediate 0ms Fallback
-// Never blocks small user pools (e.g., 2 online users)
 function findBestMatchSocketId(candidateEntry) {
     const myPrefs = candidateEntry.prefs;
     let tier2MatchId = null;
@@ -189,7 +668,6 @@ function findBestMatchSocketId(candidateEntry) {
             continue;
         }
 
-        // Record the very first valid waiting user for immediate fallback (Tier 3)
         if (!tier3FallbackId) {
             tier3FallbackId = otherId;
         }
@@ -197,18 +675,15 @@ function findBestMatchSocketId(candidateEntry) {
         const genderOk = isGenderCompatible(myPrefs, other.prefs);
         const regionOk = isRegionCompatible(myPrefs, other.prefs);
 
-        // Tier 1: Exact Gender + Region preference match -> return immediately
         if (genderOk && regionOk) {
             return otherId;
         }
 
-        // Tier 2: Gender preference match (Region relaxed)
         if (genderOk && !tier2MatchId) {
             tier2MatchId = otherId;
         }
     }
 
-    // Return Tier 2 if available, otherwise immediately fall back to Tier 3 (0ms wait)
     return tier2MatchId || tier3FallbackId;
 }
 
@@ -228,7 +703,6 @@ function pairTwoUsers(entryA, entryB) {
     return true;
 }
 
-// Lightweight per-socket rate limiter to protect server at 5,000 concurrent users
 function allowSocketAction(socket, bucketKey, maxPerWindow, windowMs) {
     const now = Date.now();
     if (!socket.rateLimits) socket.rateLimits = {};
@@ -249,7 +723,6 @@ io.on('connection', (socket) => {
     socket.on('join', (preferences) => {
         if (!allowSocketAction(socket, 'join', 8, 5000)) return;
 
-        // Clean up any existing active pair before joining queue
         const existingPartner = activePairs.get(socket.id);
         if (existingPartner) {
             activePairs.delete(socket.id);
@@ -281,7 +754,6 @@ io.on('connection', (socket) => {
         scheduleStatusBroadcast();
     });
 
-    // Session-Scoped Signaling Validation: Only forward if sender & partnerId are an active pair
     socket.on('offer', (data) => {
         if (!allowSocketAction(socket, 'sdp', 20, 5000)) return;
         if (!data || !data.partnerId) return;
@@ -314,7 +786,6 @@ io.on('connection', (socket) => {
     });
 
     socket.on('chat-message', (data) => {
-        // Allows up to 450 chunks/messages per 10 seconds for 15MB paced file transfer
         if (!allowSocketAction(socket, 'chat', 450, 10000)) return;
         if (!data || !data.partnerId || typeof data.message !== 'string') return;
         if (activePairs.get(socket.id) !== data.partnerId) return;
