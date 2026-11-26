@@ -141,21 +141,23 @@ const LOGO_PNG_192 = buildBrandPng(192);
 const LOGO_PNG_48 = buildBrandPng(48);
 const FAVICON_ICO = buildBrandIco(LOGO_PNG_48, 48);
 
-app.get('/logo.svg', (req, res) => {
-    res.set('Content-Type', 'image/svg+xml');
-    res.set('Cache-Control', 'public, max-age=86400');
-    res.send(LOGO_SVG);
-});
-
 app.get('/logo-192.png', (req, res) => {
-    res.set('Content-Type', 'image/png');
+    const customPng = path.join(__dirname, 'public', 'android-chrome-192x192.png');
     res.set('Cache-Control', 'public, max-age=86400');
+    if (fs.existsSync(customPng)) {
+        return res.sendFile(customPng);
+    }
+    res.set('Content-Type', 'image/png');
     res.send(LOGO_PNG_192);
 });
 
 app.get('/favicon.ico', (req, res) => {
-    res.set('Content-Type', 'image/x-icon');
+    const customIco = path.join(__dirname, 'public', 'favicon.ico');
     res.set('Cache-Control', 'public, max-age=86400');
+    if (fs.existsSync(customIco)) {
+        return res.sendFile(customIco);
+    }
+    res.set('Content-Type', 'image/x-icon');
     res.send(FAVICON_ICO);
 });
 
