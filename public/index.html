@@ -9,11 +9,26 @@
     
     <title>RandomMeet — Premium Global Video Chat</title>
     <meta name="description" content="Connect instantly with random people globally in HD video. Free, anonymous, secure live chat.">
-    
-    <link rel="icon" type="image/x-icon" href="/favicon.ico">
-    <link rel="icon" type="image/png" sizes="192x192" href="https://api.dicebear.com/7.x/initials/png?seed=RM&backgroundColor=ea580c&textColor=ffffff">
-    <link rel="apple-touch-icon" href="https://api.dicebear.com/7.x/initials/png?seed=RM&backgroundColor=ea580c&textColor=ffffff">
+
+    <!-- Same-Origin Brand Favicons for Google Search & Browsers (Replaces Earth Icon) -->
+    <link rel="icon" href="/favicon.ico" sizes="48x48">
+    <link rel="icon" href="/logo.svg" type="image/svg+xml">
+    <link rel="icon" href="/logo-192.png" type="image/png" sizes="192x192">
+    <link rel="shortcut icon" href="/favicon.ico">
+    <link rel="apple-touch-icon" href="/logo-192.png">
+    <meta property="og:image" content="https://randommeet.online/logo-192.png">
     <meta name="theme-color" content="#14110f">
+
+    <!-- Structured Data for Google Search Brand Logo -->
+    <script type="application/ld+json">
+    {
+      "@context": "https://schema.org",
+      "@type": "Organization",
+      "name": "RandomMeet",
+      "url": "https://randommeet.online",
+      "logo": "https://randommeet.online/logo-192.png"
+    }
+    </script>
 
     <!-- Google Analytics -->
     <script async src="https://www.googletagmanager.com/gtag/js?id=G-GJP65F2CD8"></script>
@@ -57,7 +72,6 @@
         ::-webkit-scrollbar-track { background: rgba(20, 17, 15, 0.6); }
         ::-webkit-scrollbar-thumb { background: rgba(234, 88, 12, 0.55); border-radius: 999px; }
 
-        /* CoreDAO-Inspired Warm Amber/Orange + Cool Slate Atmospheric Backdrop (z-index: 0 so never hidden behind body) */
         .bg-full-backdrop {
             position: fixed; inset: 0;
             background:
@@ -78,7 +92,6 @@
             pointer-events: none;
         }
 
-        /* 3D Isometric Hexagon Cube Background Emblem */
         .bg-core-hexagon {
             position: fixed;
             right: 4%;
@@ -93,7 +106,6 @@
             filter: drop-shadow(0 25px 60px rgba(0, 0, 0, 0.7));
         }
 
-        /* Glassmorphic Warm Bronze / Slate Cards (Always 100% Visible) */
         .bento-card {
             background: linear-gradient(145deg, rgba(34, 26, 22, 0.74) 0%, rgba(20, 18, 18, 0.84) 100%);
             border: 1px solid rgba(251, 146, 60, 0.24);
@@ -137,7 +149,6 @@
             -webkit-text-fill-color: transparent;
         }
 
-        /* Typewriter Cursor Blinking */
         .typewriter-cursor {
             display: inline-block;
             width: 3px;
@@ -172,15 +183,9 @@
         }
         @keyframes hideSplash { to { display: none; visibility: hidden; z-index: -10; } }
 
-        /* Natural Mirror View (1:1 Same-Direction Movement & Straight Symmetrical Face) */
-        .camera-mirror {
-            transform: scaleX(-1) !important;
-        }
-        .camera-normal {
-            transform: none !important;
-        }
+        .camera-mirror { transform: scaleX(-1) !important; }
+        .camera-normal { transform: none !important; }
 
-        /* Uncropped Full-Frame Presentation by Default */
         .video-contain {
             object-fit: contain !important;
             object-position: center center !important;
@@ -190,7 +195,6 @@
             object-position: center center !important;
         }
 
-        /* 3:4 Aspect Ratio PIP Container (Tappable to Swap Fullscreen & Draggable) */
         #localVideoContainer {
             position: absolute; bottom: 220px; right: 16px;
             width: 110px; height: 148px; border-radius: 16px;
@@ -206,7 +210,6 @@
             box-shadow: 0 14px 36px rgba(234, 88, 12, 0.45);
         }
 
-        /* Refined Frosted Chat Deck */
         .transparent-chat-deck {
             background: rgba(19, 16, 14, 0.48) !important;
             backdrop-filter: blur(10px);
@@ -230,11 +233,9 @@
 </head>
 <body class="flex flex-col relative select-none">
 
-    <!-- CoreDAO Inspired Warm Amber/Copper + Slate Atmospheric Backdrop -->
     <div class="bg-full-backdrop"></div>
     <div class="bg-dark-tint"></div>
 
-    <!-- 3D Isometric Hexagon Emblem in Background -->
     <svg class="bg-core-hexagon" viewBox="0 0 500 500" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
         <defs>
             <linearGradient id="hexGrad1" x1="0%" y1="0%" x2="100%" y2="100%">
@@ -257,7 +258,7 @@
         <div class="splash-text">RANDOMMEET</div>
     </div>
 
-    <!-- Media Full Screen Modal (Lazy Loaded) -->
+    <!-- Media Full Screen Modal -->
     <div id="imageViewerModal" class="fixed inset-0 bg-black/90 backdrop-blur-lg z-[10000] hidden-ui flex flex-col items-center justify-center p-4">
         <img id="fullScreenImg" src="" loading="lazy" decoding="async" alt="Preview" class="max-w-[95vw] max-h-[85vh] object-contain rounded-xl shadow-2xl">
         <div class="mt-4 flex gap-4">
@@ -266,47 +267,144 @@
         </div>
     </div>
 
-    <!-- Donation Modal (Preserved UPI, Buymeacoffee, Crypto) -->
+    <!-- Dynamic Donation Modal (Live-Synced via Developer Mode) -->
     <div id="donationModal" class="hidden-ui fixed inset-0 bg-black/85 backdrop-blur-md z-[9999] flex items-center justify-center p-3">
-        <div class="gold-red-border w-full max-w-sm max-h-[85vh] rounded-3xl p-5 relative flex flex-col shadow-2xl">
+        <div class="gold-red-border w-full max-w-sm max-h-[88vh] rounded-3xl p-5 relative flex flex-col shadow-2xl">
             <button onclick="document.getElementById('donationModal').classList.add('hidden-ui')" class="absolute top-4 right-4 text-slate-400 hover:text-white font-bold text-lg z-50">✕</button>
             
             <div class="w-full overflow-y-auto pr-1 text-left space-y-3">
                 <h3 class="text-xl font-black text-center text-amber-400 mt-1">Support Developer 👑</h3>
                 <p class="text-[11px] text-slate-300 text-center leading-relaxed">
                     Servers & TURN relays cost money.<br>
-                    <span class="text-emerald-400 font-bold">🇮🇳 India:</span> ₹20, ₹50+ (UPI).<br>
+                    <span class="text-emerald-400 font-bold">🇮🇳 India:</span> ₹20, ₹50+ (UPI / QR).<br>
                     <span class="text-amber-300 font-bold">🌍 Global:</span> Buy Coffee or send Crypto. 🙏
                 </p>
 
-                <div class="border border-emerald-500/40 rounded-2xl p-2.5 bg-emerald-950/25">
-                    <p class="text-[10px] text-emerald-400 font-extrabold uppercase tracking-wider mb-1">1. UPI (India)</p>
+                <!-- Dynamic UPI + Optional QR Section -->
+                <div id="donateUpiSection" class="border border-emerald-500/40 rounded-2xl p-2.5 bg-emerald-950/25 space-y-2">
+                    <p class="text-[10px] text-emerald-400 font-extrabold uppercase tracking-wider">1. UPI / Scan QR (India)</p>
+                    <div id="donateQrWrapper" class="hidden-ui flex flex-col items-center bg-white p-2.5 rounded-xl">
+                        <img id="donateQrImg" src="" alt="UPI QR Code" class="w-40 h-40 object-contain rounded-lg">
+                        <span class="text-[9px] font-bold text-slate-700 mt-1">Scan with GPay / PhonePe / Paytm</span>
+                    </div>
                     <div class="flex justify-between items-center bg-slate-900/80 p-2 rounded-xl border border-emerald-500/30">
-                        <span class="text-xs font-mono text-slate-200 truncate">BHARATPE.8001362463@fbpe</span>
-                        <button onclick="copyDonationValue('BHARATPE.8001362463@fbpe', this)" class="interactive-btn ml-2 px-2.5 py-1 bg-emerald-500/20 text-emerald-300 rounded-lg text-[10px] font-bold">COPY</button>
+                        <span id="donateUpiText" class="text-xs font-mono text-slate-200 truncate">BHARATPE.8001362463@fbpe</span>
+                        <button id="copyUpiBtn" onclick="copyDonationValue(document.getElementById('donateUpiText').textContent, this)" class="interactive-btn ml-2 px-2.5 py-1 bg-emerald-500/20 text-emerald-300 rounded-lg text-[10px] font-bold shrink-0">COPY</button>
                     </div>
                 </div>
 
-                <div class="border border-amber-500/40 rounded-2xl p-2.5 bg-amber-950/25">
+                <!-- Dynamic Global Payment Section -->
+                <div id="donateGlobalSection" class="border border-amber-500/40 rounded-2xl p-2.5 bg-amber-950/25">
                     <p class="text-[10px] text-amber-300 font-extrabold uppercase tracking-wider mb-1">2. Global Cards / PayPal</p>
-                    <a href="https://www.buymeacoffee.com/randommeet" target="_blank" rel="noopener noreferrer" class="interactive-btn block w-full primary-glow-btn text-center py-2 rounded-xl text-xs font-bold text-white transition">☕ Buy me a Coffee</a>
+                    <a id="donateGlobalLink" href="https://www.buymeacoffee.com/randommeet" target="_blank" rel="noopener noreferrer" class="interactive-btn block w-full primary-glow-btn text-center py-2 rounded-xl text-xs font-bold text-white transition">☕ Buy me a Coffee</a>
                 </div>
 
-                <div class="border border-orange-500/40 rounded-2xl p-2.5 bg-orange-950/25 space-y-2">
+                <!-- Dynamic Crypto Section -->
+                <div id="donateCryptoSection" class="border border-orange-500/40 rounded-2xl p-2.5 bg-orange-950/25 space-y-2">
                     <p class="text-[10px] text-orange-300 font-extrabold uppercase tracking-wider mb-1">3. Crypto (Instant)</p>
-                    <div class="flex justify-between items-center bg-slate-900/80 p-2 rounded-xl border border-orange-500/30">
+                    <div id="donateEthRow" class="flex justify-between items-center bg-slate-900/80 p-2 rounded-xl border border-orange-500/30">
                         <div class="text-left w-[78%]">
                             <span class="text-[9px] font-bold text-slate-300 block">BEP-20 / ETH</span>
-                            <span class="text-[10px] font-mono text-slate-400 truncate block">0xE128CbFf52A3535aFca2cb5EFA466bEacc1De1fc</span>
+                            <span id="donateEthText" class="text-[10px] font-mono text-slate-400 truncate block">0xE128CbFf52A3535aFca2cb5EFA466bEacc1De1fc</span>
                         </div>
-                        <button onclick="copyDonationValue('0xE128CbFf52A3535aFca2cb5EFA466bEacc1De1fc', this)" class="interactive-btn px-2 py-1 bg-orange-500/20 text-orange-300 rounded-lg text-[9px] font-bold">COPY</button>
+                        <button onclick="copyDonationValue(document.getElementById('donateEthText').textContent, this)" class="interactive-btn px-2 py-1 bg-orange-500/20 text-orange-300 rounded-lg text-[9px] font-bold shrink-0">COPY</button>
                     </div>
-                    <div class="flex justify-between items-center bg-slate-900/80 p-2 rounded-xl border border-orange-500/30">
+                    <div id="donateSolRow" class="flex justify-between items-center bg-slate-900/80 p-2 rounded-xl border border-orange-500/30">
                         <div class="text-left w-[78%]">
                             <span class="text-[9px] font-bold text-slate-300 block">Solana (SOL)</span>
-                            <span class="text-[10px] font-mono text-slate-400 truncate block">Gsf47T2RJDzS78efZTtdbYQLaj6bBK4t7sPhwMguJCPF</span>
+                            <span id="donateSolText" class="text-[10px] font-mono text-slate-400 truncate block">Gsf47T2RJDzS78efZTtdbYQLaj6bBK4t7sPhwMguJCPF</span>
                         </div>
-                        <button onclick="copyDonationValue('Gsf47T2RJDzS78efZTtdbYQLaj6bBK4t7sPhwMguJCPF', this)" class="interactive-btn px-2 py-1 bg-orange-500/20 text-orange-300 rounded-lg text-[9px] font-bold">COPY</button>
+                        <button onclick="copyDonationValue(document.getElementById('donateSolText').textContent, this)" class="interactive-btn px-2 py-1 bg-orange-500/20 text-orange-300 rounded-lg text-[9px] font-bold shrink-0">COPY</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Secret Hardware-Biometric Developer Vault Modal (5x Logo Tap or Ctrl/Cmd+Shift+D) -->
+    <div id="devVaultModal" class="hidden-ui fixed inset-0 bg-black/90 backdrop-blur-lg z-[10001] flex items-center justify-center p-3">
+        <div class="gold-red-border w-full max-w-md max-h-[90vh] rounded-3xl p-5 relative flex flex-col shadow-2xl">
+            <button id="closeDevVaultBtn" class="absolute top-4 right-4 text-slate-400 hover:text-white font-bold text-lg z-50">✕</button>
+
+            <div class="w-full overflow-y-auto pr-1 space-y-4">
+                <div class="text-center">
+                    <div class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-amber-500/15 border border-amber-400/30 text-amber-300 text-[10px] font-bold uppercase tracking-widest mb-1.5">
+                        🔐 Hardware Passkey Vault
+                    </div>
+                    <h3 class="text-lg font-black text-white">Developer Payment Control</h3>
+                </div>
+
+                <div id="devStatusMsg" class="hidden-ui text-[11px] font-semibold text-center px-3 py-2 rounded-xl bg-slate-900/90 border border-amber-400/30 text-amber-200"></div>
+
+                <!-- LOCKED VIEW: Biometric Face/Touch Scan + Setup -->
+                <div id="devLockedView" class="space-y-3">
+                    <button id="devBiometricLoginBtn" class="interactive-btn w-full primary-glow-btn py-3.5 rounded-2xl text-white font-extrabold text-xs uppercase tracking-wider flex items-center justify-center gap-2">
+                        <span>👁️ Scan Face / Biometrics to Unlock</span>
+                    </button>
+
+                    <div class="border-t border-white/10 pt-3 space-y-2.5">
+                        <p class="text-[10px] font-bold uppercase tracking-wider text-slate-400 text-center">First-Time Biometric Setup / Master PIN</p>
+                        <input type="password" id="devMasterPinInput" autocomplete="off" placeholder="Enter Master Setup PIN..." class="w-full bg-black/60 text-white text-xs font-mono rounded-xl px-3 py-2.5 border border-amber-500/25 focus:border-amber-400 outline-none">
+                        <div class="grid grid-cols-2 gap-2">
+                            <button id="devEnrollBiometricBtn" class="interactive-btn py-2.5 px-2 rounded-xl bg-emerald-600/25 hover:bg-emerald-600/35 border border-emerald-400/40 text-emerald-300 font-bold text-[11px]">
+                                + Register Face ID
+                            </button>
+                            <button id="devPinLoginBtn" class="interactive-btn py-2.5 px-2 rounded-xl bg-slate-800 hover:bg-slate-700 border border-white/15 text-slate-200 font-bold text-[11px]">
+                                Unlock via PIN
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- UNLOCKED VIEW: Live Payment Editor -->
+                <div id="devEditorView" class="hidden-ui space-y-3 text-left">
+                    <div>
+                        <label class="block text-[10px] font-bold uppercase tracking-wider text-emerald-300 mb-1">UPI ID (India)</label>
+                        <input type="text" id="editUpiId" class="w-full bg-black/60 text-white text-xs font-mono rounded-xl px-3 py-2 border border-emerald-500/30 outline-none">
+                    </div>
+
+                    <div>
+                        <label class="block text-[10px] font-bold uppercase tracking-wider text-emerald-300 mb-1">UPI QR Code Image (Optional)</label>
+                        <div class="flex items-center gap-2">
+                            <input type="file" id="editQrUpload" accept="image/png,image/jpeg,image/webp" class="hidden-ui">
+                            <button id="pickQrBtn" class="interactive-btn px-3 py-2 rounded-xl bg-emerald-500/20 border border-emerald-400/40 text-emerald-300 text-[11px] font-bold">
+                                📷 Upload QR Image
+                            </button>
+                            <button id="removeQrBtn" class="interactive-btn px-3 py-2 rounded-xl bg-rose-500/20 border border-rose-400/30 text-rose-300 text-[11px] font-bold">
+                                Remove QR
+                            </button>
+                        </div>
+                        <div id="editQrPreviewBox" class="hidden-ui mt-2 flex justify-center bg-white p-2 rounded-xl">
+                            <img id="editQrPreviewImg" src="" alt="QR Preview" class="w-28 h-28 object-contain">
+                        </div>
+                    </div>
+
+                    <div>
+                        <label class="block text-[10px] font-bold uppercase tracking-wider text-amber-300 mb-1">Global Payment URL (BuyMeACoffee / PayPal)</label>
+                        <input type="url" id="editGlobalUrl" class="w-full bg-black/60 text-white text-xs font-mono rounded-xl px-3 py-2 border border-amber-500/30 outline-none">
+                    </div>
+
+                    <div>
+                        <label class="block text-[10px] font-bold uppercase tracking-wider text-orange-300 mb-1">BEP-20 / ETH Crypto Address</label>
+                        <input type="text" id="editEthAddress" class="w-full bg-black/60 text-white text-xs font-mono rounded-xl px-3 py-2 border border-orange-500/30 outline-none">
+                    </div>
+
+                    <div>
+                        <label class="block text-[10px] font-bold uppercase tracking-wider text-orange-300 mb-1">Solana (SOL) Crypto Address</label>
+                        <input type="text" id="editSolAddress" class="w-full bg-black/60 text-white text-xs font-mono rounded-xl px-3 py-2 border border-orange-500/30 outline-none">
+                    </div>
+
+                    <button id="savePaymentConfigBtn" class="interactive-btn w-full primary-glow-btn py-3 rounded-2xl text-white font-extrabold text-xs uppercase tracking-wider">
+                        💾 Save & Publish Live to UI
+                    </button>
+
+                    <div class="flex gap-2">
+                        <button id="copyRenderEnvBtn" class="interactive-btn flex-1 py-2 rounded-xl bg-slate-800 border border-white/15 text-slate-300 text-[10px] font-bold">
+                            📋 Copy Render Env Backup
+                        </button>
+                        <button id="lockDevVaultBtn" class="interactive-btn px-3 py-2 rounded-xl bg-rose-500/20 border border-rose-400/30 text-rose-300 text-[10px] font-bold">
+                            🔒 Lock
+                        </button>
                     </div>
                 </div>
             </div>
@@ -316,7 +414,7 @@
     <!-- Header Navigation -->
     <header class="w-full shrink-0 relative z-40 px-4 py-2.5 flex items-center justify-between border-b border-amber-500/15 bg-[#14110f]/80 backdrop-blur-xl">
         <div id="logoBtn" class="flex items-center gap-2 cursor-pointer shrink-0">
-            <img src="https://api.dicebear.com/7.x/initials/png?seed=RM&backgroundColor=ea580c&textColor=ffffff" loading="lazy" decoding="async" alt="Logo" class="w-6 h-6 rounded-full border border-amber-400/50 shadow-sm">
+            <img src="/logo.svg" alt="RandomMeet Logo" class="w-6 h-6 rounded-full border border-amber-400/50 shadow-sm">
             <h1 class="text-xs sm:text-base font-extrabold tracking-tight brand-text-gradient uppercase">RandomMeet</h1>
         </div>
         <div class="flex items-center gap-2 shrink-0">
@@ -340,19 +438,17 @@
         </div>
     </div>
 
-    <!-- Home Screen: Scrollable Container with Two-Column Hero & Detailed Footer (Always 100% Visible) -->
+    <!-- Home Screen -->
     <main id="homeScreen" class="flex-1 overflow-y-auto overflow-x-hidden relative z-10 w-full">
-        <!-- 5s Interval & 3s Visibility Waiting Notification -->
         <div id="livePrompt" class="fixed top-24 left-0 bg-gradient-to-r from-emerald-600 to-teal-600 text-white pl-4 pr-3 py-2.5 rounded-r-2xl text-xs font-bold hidden-ui flex items-center gap-3 z-50 shadow-2xl border-y border-r border-emerald-300/40 animate-pulse transition-all">
             <span class="cursor-pointer" onclick="document.getElementById('startBtn').click()">🔥 Someone is waiting! Tap to match...</span>
             <button id="dismissPromptBtn" class="text-white/80 hover:text-white bg-black/25 rounded-full w-5 h-5 flex items-center justify-center">✕</button>
         </div>
 
-        <!-- Main Hero Container -->
         <div class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 pt-6 pb-10">
             <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10 items-center">
                 
-                <!-- LEFT COLUMN: Website Showcase & Auto-Typing Engine (7 Columns on Laptop) -->
+                <!-- LEFT COLUMN: Website Showcase & Auto-Typing Engine -->
                 <div class="lg:col-span-7 flex flex-col text-left space-y-5 order-2 lg:order-1">
                     
                     <div class="inline-flex items-center gap-2 self-start px-3.5 py-1.5 rounded-full bg-orange-500/15 border border-orange-400/30 text-orange-300 text-[11px] font-bold uppercase tracking-widest">
@@ -370,7 +466,6 @@
                         </div>
                     </div>
 
-                    <!-- Detailed Auto-Typing Box About RandomMeet -->
                     <div class="bento-card rounded-2xl p-4 sm:p-5 border border-amber-500/25 relative">
                         <div class="flex items-center justify-between mb-2.5 pb-2 border-b border-white/10">
                             <div class="flex items-center gap-2">
@@ -386,7 +481,6 @@
                         </div>
                     </div>
 
-                    <!-- 3 Feature Highlights Cards -->
                     <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
                         <div class="bento-card rounded-2xl p-3.5">
                             <div class="text-amber-400 font-black text-sm mb-1 flex items-center gap-1.5">
@@ -417,10 +511,9 @@
                     </div>
                 </div>
 
-                <!-- RIGHT COLUMN: Matchmaking Control Deck (5 Columns on Laptop, Top on Mobile) -->
+                <!-- RIGHT COLUMN: Matchmaking Control Deck -->
                 <div class="lg:col-span-5 w-full max-w-md mx-auto order-1 lg:order-2">
                     <div class="grid grid-cols-2 gap-2.5">
-                        <!-- Bento Pill 1 -->
                         <div class="bento-card rounded-2xl p-3 flex items-center gap-2.5">
                             <div class="w-8 h-8 rounded-xl bg-amber-500/15 border border-amber-400/30 flex items-center justify-center text-amber-300 text-sm shrink-0">
                                 ⚡
@@ -431,7 +524,6 @@
                             </div>
                         </div>
 
-                        <!-- Bento Pill 2 -->
                         <div class="bento-card rounded-2xl p-3 flex items-center gap-2.5">
                             <div class="w-8 h-8 rounded-xl bg-orange-500/15 border border-orange-400/30 flex items-center justify-center text-orange-300 text-sm shrink-0">
                                 🎙️
@@ -442,7 +534,6 @@
                             </div>
                         </div>
 
-                        <!-- Main Matchmaking Card -->
                         <div class="col-span-2 gold-red-border rounded-3xl p-5 sm:p-6 text-center backdrop-blur-xl">
                             <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-amber-500/15 border border-amber-400/30 text-amber-300 text-[10px] font-bold uppercase tracking-widest mb-3">
                                 <span>✨</span> Instant Global P2P Video
@@ -485,7 +576,6 @@
                             </button>
                         </div>
 
-                        <!-- Bottom Security Strip -->
                         <div class="col-span-2 bento-card rounded-2xl px-4 py-2.5 flex items-center justify-between text-[10px] text-slate-300">
                             <span class="flex items-center gap-1.5 font-semibold text-emerald-300">🔒 Zero-Log Encrypted</span>
                             <span class="text-slate-500">•</span>
@@ -497,7 +587,7 @@
             </div>
         </div>
 
-        <!-- DETAILED FOOTER: Terms & Conditions, Privacy Policy & Legal Disclaimer -->
+        <!-- DETAILED FOOTER -->
         <footer class="w-full border-t border-amber-500/20 bg-[#0d0b0a]/90 backdrop-blur-xl mt-4 px-4 sm:px-8 py-8 text-left">
             <div class="max-w-6xl mx-auto space-y-6">
                 <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-5">
@@ -544,10 +634,8 @@
         </footer>
     </main>
 
-    <!-- Call Screen (Fixed Full-Screen When Active) -->
+    <!-- Call Screen -->
     <main id="callScreen" class="fixed inset-0 z-50 hidden-ui overflow-hidden w-full h-full bg-[#090807]">
-        <!-- Main Fullscreen Video Layer: True Mirror ('camera-mirror') + Uncropped ('video-contain') by default -->
-        <!-- Double-tapping main video also swaps between YOU and STRANGER fullscreen -->
         <div id="mainVideoStage" class="fixed inset-0 z-0 bg-[#090807] flex items-center justify-center cursor-pointer">
             <video id="remoteVideo" class="w-full h-full video-contain camera-mirror pointer-events-none" playsinline muted></video>
             <div id="mainScreenBadge" class="absolute top-28 left-3 px-2.5 py-0.5 rounded-full bg-black/65 border border-white/15 text-[9px] font-bold text-slate-200 pointer-events-none">
@@ -555,10 +643,8 @@
             </div>
         </div>
 
-        <!-- Dedicated Remote Audio Receiver -->
         <audio id="remoteAudio" preload="none" playsinline></audio>
 
-        <!-- Call Screen Header -->
         <div class="absolute top-14 inset-x-3 z-40 flex items-center justify-between pointer-events-auto gap-1.5">
             <div id="strangerStatusBar" class="flex items-center gap-1.5 bg-slate-900/85 backdrop-blur-md px-3 py-1.5 rounded-full border border-emerald-400/40 shadow-xl">
                 <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
@@ -566,17 +652,14 @@
             </div>
 
             <div class="flex items-center gap-1.5">
-                <!-- Mirror Toggle Button (Keeps face straight & 1:1 movement) -->
                 <button id="mirrorToggleBtn" class="interactive-btn px-2.5 py-1.5 rounded-full bg-slate-900/85 backdrop-blur-md border border-amber-400/35 text-[9px] sm:text-[10px] font-bold text-amber-200 shadow-xl" title="Toggle Mirror">
                     🪞 Mirror
                 </button>
 
-                <!-- Fit / Fill Mode Toggle Button -->
                 <button id="zoomToggleBtn" class="interactive-btn px-2.5 py-1.5 rounded-full bg-slate-900/85 backdrop-blur-md border border-amber-400/35 text-[9px] sm:text-[10px] font-bold text-amber-200 shadow-xl" title="Toggle Fit/Fill">
                     🔲 Fit
                 </button>
 
-                <!-- Quality Selector: Default 720p HD with 1080p, 480p, 360p & Auto-Shift Support -->
                 <select id="qualitySelector" class="interactive-btn px-2.5 py-1.5 rounded-full bg-slate-900/85 backdrop-blur-md border border-orange-400/45 text-[9px] sm:text-[10px] font-extrabold text-amber-300 outline-none cursor-pointer shadow-xl">
                     <option value="1080p">1080p FHD</option>
                     <option value="720p" selected>720p HD ⚡</option>
@@ -586,18 +669,15 @@
             </div>
         </div>
 
-        <!-- Audio Unmute Fallback Button -->
         <button id="unmuteFallbackBtn" class="interactive-btn absolute top-28 left-1/2 -translate-x-1/2 z-40 hidden-ui px-4 py-2 rounded-full primary-glow-btn text-white text-xs font-bold shadow-2xl backdrop-blur-md animate-bounce flex items-center gap-2">
             <span>🔊 Tap for Stranger Sound</span>
         </button>
 
-        <!-- Search Spinner -->
         <div id="searchSpinner" class="fixed inset-0 z-30 flex flex-col items-center justify-center bg-[#0d0a08]/95 backdrop-blur-md">
             <div class="w-12 h-12 border-4 border-orange-500/25 border-t-amber-400 rounded-full animate-spin"></div>
             <p id="spinnerText" class="mt-4 text-xs font-extrabold uppercase tracking-widest text-amber-300 animate-pulse">Starting Camera (720p HD)...</p>
         </div>
 
-        <!-- Local Camera PIP (Tap to Swap Fullscreen like WhatsApp/Instagram + Draggable) -->
         <div id="localVideoContainer" class="hidden-ui" title="Tap to view Fullscreen • Drag to move">
             <video id="localVideo" class="w-full h-full object-cover camera-mirror pointer-events-none" playsinline muted></video>
             <div id="pipBadge" class="absolute bottom-1 right-1 px-1.5 py-0.5 rounded bg-black/80 text-[8px] font-bold text-amber-300 flex items-center gap-1 pointer-events-none">
@@ -605,7 +685,6 @@
             </div>
         </div>
 
-        <!-- Floating Controls & Transparent Chat Deck -->
         <div class="fixed bottom-0 inset-x-0 z-30 flex flex-col pointer-events-none p-3 pb-safe">
             <div id="mediaControls" class="flex justify-center items-center gap-3 mb-2 pointer-events-auto hidden-ui">
                 <button id="muteBtn" class="action-ctrl-btn p-3 rounded-2xl text-sm" title="Toggle Mic">🎤</button>
@@ -644,7 +723,7 @@
     </main>
 
     <script>
-        // Dual Auto-Typing Engine for Hero Headline & Detailed Website Description
+        // Dual Auto-Typing Engine
         (function initAutoTypewriters() {
             const heroPhrases = [
                 "In 720p & 1080p HD Video.",
@@ -698,7 +777,7 @@
             startLoopingTypewriter('detailTypewriter', detailedParagraphs, 22, 10, 4200);
         })();
 
-        // Safe Clipboard Copy Helper for Donation Modal
+        // Safe Clipboard Copy Helper
         function copyDonationValue(text, btnEl) {
             if (navigator.clipboard && navigator.clipboard.writeText) {
                 navigator.clipboard.writeText(text).then(() => {
@@ -758,6 +837,386 @@
             mirrorToggleBtn: document.getElementById('mirrorToggleBtn')
         };
 
+        // ====================================================================
+        // LIVE PAYMENT UI SYNC & HARDWARE BIOMETRIC (WEBAUTHN) DEVELOPER VAULT
+        // ====================================================================
+        let currentPaymentConfig = {
+            upiId: "BHARATPE.8001362463@fbpe",
+            qrDataUrl: "",
+            buyMeCoffeeUrl: "https://www.buymeacoffee.com/randommeet",
+            ethAddress: "0xE128CbFf52A3535aFca2cb5EFA466bEacc1De1fc",
+            solAddress: "Gsf47T2RJDzS78efZTtdbYQLaj6bBK4t7sPhwMguJCPF"
+        };
+        let devSessionToken = null;
+        let stagedQrDataUrl = "";
+
+        function applyPaymentConfigToUI(cfg) {
+            if (!cfg || typeof cfg !== 'object') return;
+            currentPaymentConfig = { ...currentPaymentConfig, ...cfg };
+
+            const upiSec = document.getElementById('donateUpiSection');
+            const upiText = document.getElementById('donateUpiText');
+            const qrWrap = document.getElementById('donateQrWrapper');
+            const qrImg = document.getElementById('donateQrImg');
+
+            const hasUpi = Boolean(currentPaymentConfig.upiId);
+            const hasQr = Boolean(currentPaymentConfig.qrDataUrl && /^data:image\/(png|jpeg|webp);base64,/.test(currentPaymentConfig.qrDataUrl));
+
+            if (upiSec) upiSec.classList.toggle('hidden-ui', !hasUpi && !hasQr);
+            if (upiText) upiText.textContent = currentPaymentConfig.upiId || '';
+            if (qrWrap && qrImg) {
+                if (hasQr) {
+                    qrImg.src = currentPaymentConfig.qrDataUrl;
+                    qrWrap.classList.remove('hidden-ui');
+                } else {
+                    qrImg.src = '';
+                    qrWrap.classList.add('hidden-ui');
+                }
+            }
+
+            const globalSec = document.getElementById('donateGlobalSection');
+            const globalLink = document.getElementById('donateGlobalLink');
+            if (globalSec && globalLink) {
+                if (currentPaymentConfig.buyMeCoffeeUrl && /^https:\/\//.test(currentPaymentConfig.buyMeCoffeeUrl)) {
+                    globalLink.href = currentPaymentConfig.buyMeCoffeeUrl;
+                    globalSec.classList.remove('hidden-ui');
+                } else {
+                    globalSec.classList.add('hidden-ui');
+                }
+            }
+
+            const cryptoSec = document.getElementById('donateCryptoSection');
+            const ethRow = document.getElementById('donateEthRow');
+            const ethText = document.getElementById('donateEthText');
+            const solRow = document.getElementById('donateSolRow');
+            const solText = document.getElementById('donateSolText');
+
+            const hasEth = Boolean(currentPaymentConfig.ethAddress);
+            const hasSol = Boolean(currentPaymentConfig.solAddress);
+            if (cryptoSec) cryptoSec.classList.toggle('hidden-ui', !hasEth && !hasSol);
+            if (ethRow && ethText) {
+                ethText.textContent = currentPaymentConfig.ethAddress || '';
+                ethRow.classList.toggle('hidden-ui', !hasEth);
+            }
+            if (solRow && solText) {
+                solText.textContent = currentPaymentConfig.solAddress || '';
+                solRow.classList.toggle('hidden-ui', !hasSol);
+            }
+        }
+
+        // Load latest payment config on startup & listen for real-time updates
+        fetch('/api/payment-config').then(r => r.json()).then(applyPaymentConfigToUI).catch(() => {});
+        socket.on('payment-config-updated', applyPaymentConfigToUI);
+
+        // Base64URL helpers for WebAuthn binary buffers
+        function b64UrlToUint8(str) {
+            const pad = '='.repeat((4 - (str.length % 4)) % 4);
+            const b64 = (str + pad).replace(/-/g, '+').replace(/_/g, '/');
+            const bin = atob(b64);
+            const out = new Uint8Array(bin.length);
+            for (let i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i);
+            return out;
+        }
+        function bufToB64(buf) {
+            const bytes = new Uint8Array(buf);
+            let bin = '';
+            for (let i = 0; i < bytes.length; i++) bin += String.fromCharCode(bytes[i]);
+            return btoa(bin);
+        }
+        function bufToB64Url(buf) {
+            return bufToB64(buf).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/g, '');
+        }
+
+        const devVault = {
+            modal: document.getElementById('devVaultModal'),
+            status: document.getElementById('devStatusMsg'),
+            lockedView: document.getElementById('devLockedView'),
+            editorView: document.getElementById('devEditorView'),
+            pinInput: document.getElementById('devMasterPinInput'),
+            editUpi: document.getElementById('editUpiId'),
+            editGlobal: document.getElementById('editGlobalUrl'),
+            editEth: document.getElementById('editEthAddress'),
+            editSol: document.getElementById('editSolAddress'),
+            qrUpload: document.getElementById('editQrUpload'),
+            qrPreviewBox: document.getElementById('editQrPreviewBox'),
+            qrPreviewImg: document.getElementById('editQrPreviewImg')
+        };
+
+        function setDevStatus(msg, isError = false) {
+            devVault.status.textContent = msg;
+            devVault.status.classList.remove('hidden-ui', 'text-amber-200', 'text-rose-300', 'text-emerald-300');
+            devVault.status.classList.add(isError ? 'text-rose-300' : 'text-emerald-300');
+        }
+
+        function openDevVaultModal() {
+            devVault.modal.classList.remove('hidden-ui');
+            devVault.status.classList.add('hidden-ui');
+            if (devSessionToken) {
+                populateDevEditor();
+                devVault.lockedView.classList.add('hidden-ui');
+                devVault.editorView.classList.remove('hidden-ui');
+            } else {
+                devVault.editorView.classList.add('hidden-ui');
+                devVault.lockedView.classList.remove('hidden-ui');
+            }
+        }
+
+        function populateDevEditor() {
+            devVault.editUpi.value = currentPaymentConfig.upiId || '';
+            devVault.editGlobal.value = currentPaymentConfig.buyMeCoffeeUrl || '';
+            devVault.editEth.value = currentPaymentConfig.ethAddress || '';
+            devVault.editSol.value = currentPaymentConfig.solAddress || '';
+            stagedQrDataUrl = currentPaymentConfig.qrDataUrl || '';
+            if (stagedQrDataUrl) {
+                devVault.qrPreviewImg.src = stagedQrDataUrl;
+                devVault.qrPreviewBox.classList.remove('hidden-ui');
+            } else {
+                devVault.qrPreviewImg.src = '';
+                devVault.qrPreviewBox.classList.add('hidden-ui');
+            }
+        }
+
+        // Secret Trigger 1: 5x rapid taps/clicks on Logo (within 2s)
+        let logoTapCount = 0;
+        let logoTapResetTimer = null;
+        document.getElementById('logoBtn').addEventListener('click', () => {
+            logoTapCount++;
+            clearTimeout(logoTapResetTimer);
+            logoTapResetTimer = setTimeout(() => { logoTapCount = 0; }, 1800);
+
+            if (logoTapCount >= 5) {
+                logoTapCount = 0;
+                openDevVaultModal();
+                return;
+            }
+            if (currentState !== 'IDLE') ui.endChatBtn.click();
+        });
+
+        // Secret Trigger 2: Ctrl+Shift+D (Windows/Linux) or Cmd+Shift+D (Mac)
+        document.addEventListener('keydown', (e) => {
+            if ((e.ctrlKey || e.metaKey) && e.shiftKey && e.key.toLowerCase() === 'd') {
+                e.preventDefault();
+                openDevVaultModal();
+            }
+        });
+
+        document.getElementById('closeDevVaultBtn').addEventListener('click', () => {
+            devVault.modal.classList.add('hidden-ui');
+        });
+
+        document.getElementById('lockDevVaultBtn').addEventListener('click', () => {
+            devSessionToken = null;
+            devVault.pinInput.value = '';
+            devVault.editorView.classList.add('hidden-ui');
+            devVault.lockedView.classList.remove('hidden-ui');
+            setDevStatus('Vault locked.', false);
+        });
+
+        // Enroll Device Face ID / Touch ID / Windows Hello
+        document.getElementById('devEnrollBiometricBtn').addEventListener('click', async () => {
+            const pin = devVault.pinInput.value.trim();
+            if (!pin) return setDevStatus('Enter Master Setup PIN first.', true);
+            if (!window.PublicKeyCredential) return setDevStatus('Biometric Passkeys not supported in this browser.', true);
+
+            try {
+                setDevStatus('Requesting Face / Biometric scan...', false);
+                const optRes = await fetch('/api/dev/webauthn/register-options', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ pin })
+                });
+                const opts = await optRes.json();
+                if (!optRes.ok) return setDevStatus(opts.error || 'PIN rejected.', true);
+
+                const publicKey = {
+                    challenge: b64UrlToUint8(opts.challenge),
+                    rp: opts.rp,
+                    user: { ...opts.user, id: b64UrlToUint8(opts.user.id) },
+                    pubKeyCredParams: opts.pubKeyCredParams,
+                    authenticatorSelection: opts.authenticatorSelection,
+                    timeout: opts.timeout
+                };
+
+                const cred = await navigator.credentials.create({ publicKey });
+                if (!cred || !cred.response || typeof cred.response.getPublicKey !== 'function') {
+                    return setDevStatus('Browser does not expose SPKI key. Use Chrome/Safari/Edge.', true);
+                }
+
+                const spki = cred.response.getPublicKey();
+                const verRes = await fetch('/api/dev/webauthn/register-verify', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        pin,
+                        credentialId: bufToB64Url(cred.rawId),
+                        publicKeySpki: bufToB64(spki),
+                        alg: cred.response.getPublicKeyAlgorithm(),
+                        clientDataJSON: bufToB64(cred.response.clientDataJSON)
+                    })
+                });
+                const verData = await verRes.json();
+                if (!verRes.ok) return setDevStatus(verData.error || 'Registration failed.', true);
+
+                devSessionToken = verData.token;
+                devVault.pinInput.value = '';
+                populateDevEditor();
+                devVault.lockedView.classList.add('hidden-ui');
+                devVault.editorView.classList.remove('hidden-ui');
+                setDevStatus('✅ Face / Biometric Passkey registered & unlocked!', false);
+            } catch (e) {
+                setDevStatus('Biometric scan cancelled or failed.', true);
+            }
+        });
+
+        // Unlock with Hardware Face ID / Touch ID / Windows Hello
+        document.getElementById('devBiometricLoginBtn').addEventListener('click', async () => {
+            if (!window.PublicKeyCredential) return setDevStatus('Biometric Passkeys not supported here. Use PIN.', true);
+            try {
+                setDevStatus('Waiting for Face / Biometric scan...', false);
+                const optRes = await fetch('/api/dev/webauthn/login-options', { method: 'POST' });
+                const opts = await optRes.json();
+                if (!optRes.ok) return setDevStatus(opts.error || 'Register Face ID first with Master PIN.', true);
+
+                const publicKey = {
+                    challenge: b64UrlToUint8(opts.challenge),
+                    rpId: opts.rpId,
+                    allowCredentials: (opts.allowCredentials || []).map(c => ({
+                        id: b64UrlToUint8(c.id),
+                        type: c.type
+                    })),
+                    userVerification: 'required',
+                    timeout: opts.timeout
+                };
+
+                const assertion = await navigator.credentials.get({ publicKey });
+                const verRes = await fetch('/api/dev/webauthn/login-verify', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        credentialId: bufToB64Url(assertion.rawId),
+                        authenticatorData: bufToB64(assertion.response.authenticatorData),
+                        clientDataJSON: bufToB64(assertion.response.clientDataJSON),
+                        signature: bufToB64(assertion.response.signature)
+                    })
+                });
+                const verData = await verRes.json();
+                if (!verRes.ok) return setDevStatus(verData.error || 'Biometric verification rejected.', true);
+
+                devSessionToken = verData.token;
+                populateDevEditor();
+                devVault.lockedView.classList.add('hidden-ui');
+                devVault.editorView.classList.remove('hidden-ui');
+                setDevStatus('✅ Biometric verified. Vault unlocked!', false);
+            } catch (e) {
+                setDevStatus('Biometric scan cancelled or failed.', true);
+            }
+        });
+
+        // Fallback Master PIN Unlock
+        document.getElementById('devPinLoginBtn').addEventListener('click', async () => {
+            const pin = devVault.pinInput.value.trim();
+            if (!pin) return setDevStatus('Enter Master PIN.', true);
+            try {
+                const res = await fetch('/api/dev/pin-login', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ pin })
+                });
+                const data = await res.json();
+                if (!res.ok) return setDevStatus(data.error || 'Wrong PIN.', true);
+
+                devSessionToken = data.token;
+                devVault.pinInput.value = '';
+                populateDevEditor();
+                devVault.lockedView.classList.add('hidden-ui');
+                devVault.editorView.classList.remove('hidden-ui');
+                setDevStatus('✅ Unlocked via Master PIN.', false);
+            } catch (e) {
+                setDevStatus('Network error.', true);
+            }
+        });
+
+        // QR Image Upload with Client-Side Canvas Compression (< 100KB crisp PNG/WebP)
+        document.getElementById('pickQrBtn').addEventListener('click', () => devVault.qrUpload.click());
+        document.getElementById('removeQrBtn').addEventListener('click', () => {
+            stagedQrDataUrl = '';
+            devVault.qrPreviewImg.src = '';
+            devVault.qrPreviewBox.classList.add('hidden-ui');
+            setDevStatus('QR removed. Click Save to publish.', false);
+        });
+
+        devVault.qrUpload.addEventListener('change', (e) => {
+            const file = e.target.files[0];
+            if (!file) return;
+            const img = new Image();
+            const objUrl = URL.createObjectURL(file);
+            img.onload = () => {
+                URL.revokeObjectURL(objUrl);
+                const maxDim = 360;
+                const scale = Math.min(1, maxDim / Math.max(img.width, img.height));
+                const canvas = document.createElement('canvas');
+                canvas.width = Math.round(img.width * scale);
+                canvas.height = Math.round(img.height * scale);
+                const ctx = canvas.getContext('2d');
+                ctx.fillStyle = '#ffffff';
+                ctx.fillRect(0, 0, canvas.width, canvas.height);
+                ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+
+                stagedQrDataUrl = canvas.toDataURL('image/png');
+                if (stagedQrDataUrl.length > 260000) {
+                    stagedQrDataUrl = canvas.toDataURL('image/jpeg', 0.85);
+                }
+                devVault.qrPreviewImg.src = stagedQrDataUrl;
+                devVault.qrPreviewBox.classList.remove('hidden-ui');
+                setDevStatus('QR ready. Click Save & Publish Live.', false);
+            };
+            img.src = objUrl;
+            devVault.qrUpload.value = '';
+        });
+
+        // Save & Publish Live Payment Details
+        document.getElementById('savePaymentConfigBtn').addEventListener('click', async () => {
+            if (!devSessionToken) return setDevStatus('Session expired. Unlock again.', true);
+            try {
+                const res = await fetch('/api/payment-config', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'Authorization': `Bearer ${devSessionToken}`
+                    },
+                    body: JSON.stringify({
+                        upiId: devVault.editUpi.value.trim(),
+                        qrDataUrl: stagedQrDataUrl,
+                        buyMeCoffeeUrl: devVault.editGlobal.value.trim(),
+                        ethAddress: devVault.editEth.value.trim(),
+                        solAddress: devVault.editSol.value.trim()
+                    })
+                });
+                const data = await res.json();
+                if (!res.ok) return setDevStatus(data.error || 'Failed to save.', true);
+
+                applyPaymentConfigToUI(data.paymentConfig);
+                setDevStatus('✅ Saved & Published Live to all users!', false);
+            } catch (e) {
+                setDevStatus('Save failed due to network error.', true);
+            }
+        });
+
+        // Copy Render Environment Variables Backup
+        document.getElementById('copyRenderEnvBtn').addEventListener('click', (e) => {
+            const envText = [
+                `UPI_ID=${devVault.editUpi.value.trim()}`,
+                `BUYMEACOFFEE_URL=${devVault.editGlobal.value.trim()}`,
+                `ETH_ADDRESS=${devVault.editEth.value.trim()}`,
+                `SOL_ADDRESS=${devVault.editSol.value.trim()}`
+            ].join('\n');
+            copyDonationValue(envText, e.currentTarget);
+            setDevStatus('Env vars copied for Render dashboard backup.', false);
+        });
+
+        // ====================================================================
+        // WEBRTC VIDEO / AUDIO / TURN ENGINE (100% UNCHANGED & PROTECTED)
+        // ====================================================================
         let localStream = null;
         let remoteVideoStream = null;
         let peerConn = null;
@@ -774,24 +1233,20 @@
         let isRemoteMirrored = true;
         let isSwappedView = false;
 
-        // Tracked Timer IDs
         let nextSearchTimer = null;
         let peerDisconnectTimer = null;
         let iceRestartTimer = null;
         let watchdogTimer = null;
         let netQualityTimer = null;
 
-        // File Sharing State
         let incomingFiles = {};
         let fileTransferSessionId = 0;
 
-        // Waiting Notification States
         let isPromptDismissedForEpisode = false;
         let promptHideTimeout = null;
         let currentLiveCount = 0;
         let hasActiveStrangerWaiting = false;
 
-        // Multi-Port Fallback ICE Servers (UDP + TCP + TLS)
         let cachedIceServers = [
             { urls: "stun:stun.l.google.com:19302" },
             { urls: "stun:stun1.l.google.com:19302" },
@@ -852,7 +1307,6 @@
             if (netQualityTimer) { clearInterval(netQualityTimer); netQualityTimer = null; }
         }
 
-        // WhatsApp / Instagram / Telegram Style Video Stream Assignment & Fullscreen Swap
         function syncVideoStreamsToViews() {
             if (!isSwappedView) {
                 if (ui.remoteVid.srcObject !== remoteVideoStream) {
@@ -955,10 +1409,6 @@
         socket.on('disconnect', () => {
             addSystemMsg("Connection lost. Resetting session...");
             fullNukeAndReset();
-        });
-
-        document.getElementById('logoBtn').addEventListener('click', () => {
-            if (currentState !== 'IDLE') ui.endChatBtn.click();
         });
 
         ui.closeChatBtn.addEventListener('click', () => ui.chatWindow.classList.add('hidden-ui'));
@@ -1088,7 +1538,6 @@
             switchVideoQualityTo(ui.qualitySelector.value, false);
         });
 
-        // Automatic Quality Downgrade Engine when Slow Network / High Packet Loss is Detected
         function startNetworkQualityMonitor() {
             if (netQualityTimer) clearInterval(netQualityTimer);
             let lastPacketsLost = 0;
@@ -1665,7 +2114,6 @@
             if (ui.shareTicker) ui.shareTicker.classList.remove('hidden-ui');
         }
 
-        // Chat: 30 Words Limit & Paced 15MB File Sharing
         ui.btnSend.addEventListener('click', sendMsg);
         ui.inputChat.addEventListener('keypress', (e) => {
             if (e.key === 'Enter') { e.preventDefault(); sendMsg(); }
@@ -1853,7 +2301,6 @@
             e.currentTarget.classList.toggle('text-rose-500', isVideoMuted);
         });
 
-        // Safe Camera Flip with Automatic Recovery
         document.getElementById('flipBtn').addEventListener('click', async () => {
             if (!localStream) return;
             const prevFront = isFront;
@@ -1900,7 +2347,6 @@
             }
         });
 
-        // Draggable + Tap-to-Swap Local Video PIP Box
         let isDragging = false, hasMovedDuringDrag = false, startX = 0, startY = 0, initialRight = 16, initialBottom = 220;
 
         ui.localVidBox.addEventListener('touchstart', dragStart, {passive: false});
@@ -1952,7 +2398,6 @@
             }
         }
 
-        // Built-in WebRTC Diagnostics Helper
         window.runWebRTCDiagnostics = async function() {
             const report = {
                 state: currentState,
