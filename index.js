@@ -10,7 +10,6 @@ const zlib = require('zlib');
 const app = express();
 const server = http.createServer(app);
 
-// 2MB maxHttpBufferSize prevents 100MB OOM DoS attacks while easily supporting 40KB media chunks
 const io = new Server(server, {
     cors: { origin: "*", methods: ["GET", "POST"] },
     maxHttpBufferSize: 2e6,
@@ -142,7 +141,6 @@ const LOGO_PNG_192 = buildBrandPng(192);
 const LOGO_PNG_48 = buildBrandPng(48);
 const FAVICON_ICO = buildBrandIco(LOGO_PNG_48, 48);
 
-// Serve icons with public caching so Googlebot & browsers index the brand logo cleanly
 app.get('/logo.svg', (req, res) => {
     res.set('Content-Type', 'image/svg+xml');
     res.set('Cache-Control', 'public, max-age=86400');
@@ -161,7 +159,6 @@ app.get('/favicon.ico', (req, res) => {
     res.send(FAVICON_ICO);
 });
 
-// Strict cache-busting headers for HTML & APIs
 app.use((req, res, next) => {
     res.set('Cache-Control', 'no-store, no-cache, must-revalidate, private');
     res.set('Pragma', 'no-cache');
@@ -172,15 +169,10 @@ app.use((req, res, next) => {
 app.use(express.static(path.join(__dirname, 'public'), { etag: false, maxAge: 0 }));
 
 // ============================================================================
-// 2. HARDWARE BIOMETRIC (WEBAUTHN / FIDO2) DEVELOPER VAULT & LIVE PAYMENT STORE
+// 2. BIOMETRIC-FIRST (WEBAUTHN / FIDO2) DEVELOPER VAULT + OPTIONAL LATER PIN
 // ============================================================================
 const DATA_DIR = path.join(__dirname, 'data');
 const STORE_FILE = path.join(DATA_DIR, 'dev-store.json');
-
-// Master PIN (Set DEV_MASTER_PIN in Render Environment Variables for production)
-const DEV_MASTER_PIN_RAW = process.env.DEV_MASTER_PIN || "RM@2026#ADMIN";
-const PIN_SALT = crypto.createHash('sha256').update('randommeet-vault-salt-v1').digest();
-const MASTER_PIN_DERIVED = crypto.scryptSync(DEV_MASTER_PIN_RAW, PIN_SALT, 32);
 const SESSION_HMAC_SECRET = process.env.ADMIN_SESSION_SECRET || crypto.randomBytes(32).toString('hex');
 
 const DEFAULT_PAYMENT_CONFIG = {
@@ -194,18 +186,34 @@ const DEFAULT_PAYMENT_CONFIG = {
 
 let devStore = {
     paymentConfig: { ...DEFAULT_PAYMENT_CONFIG },
-    passkeys: [] // [{ credentialId, publicKeySpki, alg, rpId, createdAt }]
+    passkeys: [],
+    customPinHash: null // Format: "<hexSalt>:<hexScryptHash>" (Set anytime later inside unlocked vault)
 };
 
 function loadDevStore() {
+    // 1. Restore passkeys & optional PIN from Render Env Backup if provided
+    if (process.env.DEV_AUTH_BACKUP) {
+        try {
+            const authObj = JSON.parse(Buffer.from(process.env.DEV_AUTH_BACKUP, 'base64').toString('utf8'));
+            if (authObj && Array.isArray(authObj.passkeys)) devStore.passkeys = authObj.passkeys;
+            if (authObj && typeof authObj.customPinHash === 'string') devStore.customPinHash = authObj.customPinHash;
+        } catch (e) {
+            console.warn("DEV_AUTH_BACKUP parse notice:", e.message);
+        }
+    }
+
+    // 2. Overlay local disk store if present
     try {
         if (fs.existsSync(STORE_FILE)) {
             const parsed = JSON.parse(fs.readFileSync(STORE_FILE, 'utf8'));
             if (parsed && parsed.paymentConfig) {
                 devStore.paymentConfig = { ...DEFAULT_PAYMENT_CONFIG, ...parsed.paymentConfig };
             }
-            if (parsed && Array.isArray(parsed.passkeys)) {
+            if (parsed && Array.isArray(parsed.passkeys) && parsed.passkeys.length > 0) {
                 devStore.passkeys = parsed.passkeys;
+            }
+            if (parsed && typeof parsed.customPinHash === 'string') {
+                devStore.customPinHash = parsed.customPinHash;
             }
         }
     } catch (e) {
@@ -224,14 +232,26 @@ function saveDevStore() {
 
 loadDevStore();
 
-// Constant-time PIN verification (resistant to timing side-channel attacks)
-function verifyMasterPin(inputPin) {
-    if (typeof inputPin !== 'string' || inputPin.length < 4 || inputPin.length > 128) return false;
-    const derived = crypto.scryptSync(inputPin, PIN_SALT, 32);
-    return crypto.timingSafeEqual(derived, MASTER_PIN_DERIVED);
+function isVaultConfigured() {
+    return devStore.passkeys.length > 0 || Boolean(devStore.customPinHash);
 }
 
-// Signed short-lived HMAC-SHA256 Admin Session Token (30 min TTL)
+function hashCustomPin(rawPin) {
+    const salt = crypto.randomBytes(16).toString('hex');
+    const derived = crypto.scryptSync(rawPin, salt, 32).toString('hex');
+    return `${salt}:${derived}`;
+}
+
+function verifyCustomPin(inputPin) {
+    if (!devStore.customPinHash || typeof inputPin !== 'string') return false;
+    const parts = devStore.customPinHash.split(':');
+    if (parts.length !== 2) return false;
+    const [salt, storedHex] = parts;
+    const derived = crypto.scryptSync(inputPin, salt, 32);
+    const storedBuf = Buffer.from(storedHex, 'hex');
+    return derived.length === storedBuf.length && crypto.timingSafeEqual(derived, storedBuf);
+}
+
 function issueAdminToken() {
     const payload = Buffer.from(JSON.stringify({
         role: 'owner',
@@ -240,6 +260,11 @@ function issueAdminToken() {
     })).toString('base64url');
     const sig = crypto.createHmac('sha256', SESSION_HMAC_SECRET).update(payload).digest('base64url');
     return `${payload}.${sig}`;
+}
+
+function extractBearerToken(req) {
+    const auth = req.headers.authorization || '';
+    return auth.startsWith('Bearer ') ? auth.slice(7).trim() : '';
 }
 
 function verifyAdminToken(token) {
@@ -260,15 +285,12 @@ function verifyAdminToken(token) {
 }
 
 function requireAdminAuth(req, res, next) {
-    const auth = req.headers.authorization || '';
-    const token = auth.startsWith('Bearer ') ? auth.slice(7).trim() : '';
-    if (!verifyAdminToken(token)) {
+    if (!verifyAdminToken(extractBearerToken(req))) {
         return res.status(401).json({ error: 'Unauthorized or expired dev session.' });
     }
     next();
 }
 
-// Strict IP Rate Limiter for Dev Auth Endpoints (10 attempts per 15 mins)
 const devAuthRateMap = new Map();
 function devRateLimiter(req, res, next) {
     const ip = (req.headers['x-forwarded-for'] || req.socket.remoteAddress || '').toString().split(',')[0].trim();
@@ -279,13 +301,12 @@ function devRateLimiter(req, res, next) {
         devAuthRateMap.set(ip, rec);
     }
     rec.count++;
-    if (rec.count > 25) {
+    if (rec.count > 30) {
         return res.status(429).json({ error: 'Too many authentication attempts. Wait 15 minutes.' });
     }
     next();
 }
 
-// Single-use WebAuthn Challenge Store (2 min TTL, anti-replay)
 const webauthnChallenges = new Map();
 function createChallenge(key, rpId) {
     const challenge = crypto.randomBytes(32).toString('base64url');
@@ -305,36 +326,28 @@ function getRpId(req) {
     return host.split(':')[0].toLowerCase();
 }
 
-function base64UrlToBuffer(str) {
-    const pad = '='.repeat((4 - (str.length % 4)) % 4);
-    const b64 = (str + pad).replace(/-/g, '+').replace(/_/g, '/');
-    return Buffer.from(b64, 'base64');
-}
-
-// Public Payment Config Endpoint (Read-Only for All Users)
+// Public Read-Only Payment Config
 app.get('/api/payment-config', (req, res) => {
     res.json(devStore.paymentConfig);
 });
 
-// Check whether a hardware biometric passkey is registered
+// Vault Status (Tells UI whether First-Time Biometric Setup or Locked View should show)
 app.get('/api/dev/status', (req, res) => {
-    res.json({ hasBiometricKey: devStore.passkeys.length > 0 });
+    const rpId = getRpId(req);
+    const domainPasskeys = devStore.passkeys.filter(k => k.rpId === rpId);
+    res.json({
+        isSetupComplete: isVaultConfigured(),
+        hasBiometricKey: domainPasskeys.length > 0,
+        totalDevices: devStore.passkeys.length,
+        hasCustomPin: Boolean(devStore.customPinHash)
+    });
 });
 
-// Fallback PIN Login
-app.post('/api/dev/pin-login', devRateLimiter, (req, res) => {
-    const { pin } = req.body || {};
-    if (!verifyMasterPin(pin)) {
-        return res.status(403).json({ error: 'Invalid Master PIN.' });
-    }
-    res.json({ token: issueAdminToken(), hasBiometricKey: devStore.passkeys.length > 0 });
-});
-
-// Step 1: WebAuthn Biometric Registration Options (Requires Master PIN)
+// Step 1: Register Face ID / Touch ID / Fingerprint
+// First-time claim requires NO PIN. Adding extra devices later requires an unlocked session token.
 app.post('/api/dev/webauthn/register-options', devRateLimiter, (req, res) => {
-    const { pin } = req.body || {};
-    if (!verifyMasterPin(pin)) {
-        return res.status(403).json({ error: 'Valid Master PIN required to enroll Face/Biometric key.' });
+    if (isVaultConfigured() && !verifyAdminToken(extractBearerToken(req))) {
+        return res.status(403).json({ error: 'Vault already locked. Unlock first to add another device.' });
     }
     const rpId = getRpId(req);
     const challenge = createChallenge(`reg:${rpId}`, rpId);
@@ -345,8 +358,8 @@ app.post('/api/dev/webauthn/register-options', devRateLimiter, (req, res) => {
         rp: { name: 'RandomMeet Developer Vault', id: rpId },
         user: { id: userId, name: 'owner@randommeet.online', displayName: 'RandomMeet Owner' },
         pubKeyCredParams: [
-            { alg: -7, type: 'public-key' },   // ES256 (ECDSA P-256)
-            { alg: -257, type: 'public-key' }  // RS256 fallback
+            { alg: -7, type: 'public-key' },
+            { alg: -257, type: 'public-key' }
         ],
         authenticatorSelection: {
             authenticatorAttachment: 'platform',
@@ -357,12 +370,13 @@ app.post('/api/dev/webauthn/register-options', devRateLimiter, (req, res) => {
     });
 });
 
-// Step 2: Verify & Bind Hardware Biometric Public Key
+// Step 2: Verify & Save Hardware Biometric Public Key
 app.post('/api/dev/webauthn/register-verify', devRateLimiter, (req, res) => {
-    const { pin, credentialId, publicKeySpki, alg, clientDataJSON } = req.body || {};
-    if (!verifyMasterPin(pin)) {
-        return res.status(403).json({ error: 'Invalid Master PIN.' });
+    if (isVaultConfigured() && !verifyAdminToken(extractBearerToken(req))) {
+        return res.status(403).json({ error: 'Vault already locked. Unlock first to add another device.' });
     }
+
+    const { credentialId, publicKeySpki, alg, clientDataJSON } = req.body || {};
     const rpId = getRpId(req);
     const expected = consumeChallenge(`reg:${rpId}`);
     if (!expected) {
@@ -375,11 +389,9 @@ app.post('/api/dev/webauthn/register-verify', devRateLimiter, (req, res) => {
             return res.status(400).json({ error: 'Challenge verification failed.' });
         }
 
-        // Validate SPKI public key cryptographically with Node crypto
         const spkiBuf = Buffer.from(publicKeySpki, 'base64');
         crypto.createPublicKey({ key: spkiBuf, format: 'der', type: 'spki' });
 
-        // Keep up to 5 registered owner devices (e.g., iPhone + MacBook + Android)
         devStore.passkeys = devStore.passkeys.filter(k => k.credentialId !== credentialId);
         devStore.passkeys.push({
             credentialId,
@@ -397,26 +409,25 @@ app.post('/api/dev/webauthn/register-verify', devRateLimiter, (req, res) => {
     }
 });
 
-// Step 3: WebAuthn Biometric Login Options (Triggers Face ID / Face Unlock / Touch ID)
+// Step 3: Biometric Unlock Challenge
 app.post('/api/dev/webauthn/login-options', devRateLimiter, (req, res) => {
-    if (devStore.passkeys.length === 0) {
-        return res.status(404).json({ error: 'No biometric passkey enrolled yet. Register first with Master PIN.' });
-    }
     const rpId = getRpId(req);
+    const domainPasskeys = devStore.passkeys.filter(k => k.rpId === rpId);
+    if (domainPasskeys.length === 0) {
+        return res.status(404).json({ error: 'No Face ID / Fingerprint registered on this domain yet.' });
+    }
     const challenge = createChallenge(`login:${rpId}`, rpId);
 
     res.json({
         challenge,
         rpId,
-        allowCredentials: devStore.passkeys
-            .filter(k => k.rpId === rpId)
-            .map(k => ({ id: k.credentialId, type: 'public-key' })),
+        allowCredentials: domainPasskeys.map(k => ({ id: k.credentialId, type: 'public-key' })),
         userVerification: 'required',
         timeout: 60000
     });
 });
 
-// Step 4: Cryptographic ECDSA/RSA Signature Verification for Biometric Unlock
+// Step 4: Cryptographic Biometric Signature Verification
 app.post('/api/dev/webauthn/login-verify', devRateLimiter, (req, res) => {
     const { credentialId, authenticatorData, clientDataJSON, signature } = req.body || {};
     const rpId = getRpId(req);
@@ -442,13 +453,11 @@ app.post('/api/dev/webauthn/login-verify', devRateLimiter, (req, res) => {
             return res.status(400).json({ error: 'Malformed authenticatorData.' });
         }
 
-        // Verify RP ID Hash (bytes 0..32)
         const expectedRpHash = crypto.createHash('sha256').update(storedCred.rpId).digest();
         if (!crypto.timingSafeEqual(authBuf.subarray(0, 32), expectedRpHash)) {
             return res.status(403).json({ error: 'Domain RP hash mismatch.' });
         }
 
-        // Verify User Present (bit 0) AND User Verified / Biometric Checked (bit 2)
         const flags = authBuf[32];
         if ((flags & 0x01) === 0 || (flags & 0x04) === 0) {
             return res.status(403).json({ error: 'Biometric user verification required.' });
@@ -465,13 +474,53 @@ app.post('/api/dev/webauthn/login-verify', devRateLimiter, (req, res) => {
         const sigBuf = Buffer.from(signature, 'base64');
         const isValid = crypto.verify('sha256', signedPayload, pubKey, sigBuf);
         if (!isValid) {
-            return res.status(403).json({ error: 'Cryptographic biometric signature invalid.' });
+            return res.status(403).json({ error: 'Biometric signature invalid.' });
         }
 
         res.json({ ok: true, token: issueAdminToken() });
     } catch (e) {
         res.status(403).json({ error: 'Biometric verification failed.' });
     }
+});
+
+// Optional Backup PIN: Set or Change Anytime AFTER Unlocking via Face/Fingerprint
+app.post('/api/dev/set-pin', requireAdminAuth, (req, res) => {
+    const { newPin } = req.body || {};
+    if (typeof newPin !== 'string' || newPin.trim().length < 4 || newPin.trim().length > 64) {
+        return res.status(400).json({ error: 'PIN must be between 4 and 64 characters.' });
+    }
+    devStore.customPinHash = hashCustomPin(newPin.trim());
+    saveDevStore();
+    res.json({ ok: true, hasCustomPin: true });
+});
+
+// Unlock Using Optional Backup PIN (Only works after owner has set a PIN inside vault)
+app.post('/api/dev/pin-login', devRateLimiter, (req, res) => {
+    const { pin } = req.body || {};
+    if (!devStore.customPinHash) {
+        return res.status(400).json({ error: 'No backup PIN set yet. Unlock using Face ID / Fingerprint.' });
+    }
+    if (!verifyCustomPin(pin)) {
+        return res.status(403).json({ error: 'Incorrect Backup PIN.' });
+    }
+    res.json({ ok: true, token: issueAdminToken() });
+});
+
+// Export Safe Render Env Backup String (Preserves Face ID + PIN + Payments across Render restarts)
+app.get('/api/dev/backup-env', requireAdminAuth, (req, res) => {
+    const authBackup = Buffer.from(JSON.stringify({
+        passkeys: devStore.passkeys,
+        customPinHash: devStore.customPinHash
+    })).toString('base64');
+
+    const lines = [
+        `DEV_AUTH_BACKUP=${authBackup}`,
+        `UPI_ID=${devStore.paymentConfig.upiId || ''}`,
+        `BUYMEACOFFEE_URL=${devStore.paymentConfig.buyMeCoffeeUrl || ''}`,
+        `ETH_ADDRESS=${devStore.paymentConfig.ethAddress || ''}`,
+        `SOL_ADDRESS=${devStore.paymentConfig.solAddress || ''}`
+    ];
+    res.json({ envText: lines.join('\n') });
 });
 
 // Protected Live Payment Update Endpoint (Instant UI Broadcast to All Connected Users)
@@ -503,7 +552,6 @@ app.post('/api/payment-config', requireAdminAuth, (req, res) => {
     };
     saveDevStore();
 
-    // Live push to every active user so Donate UI updates immediately without refresh
     io.emit('payment-config-updated', devStore.paymentConfig);
     res.json({ ok: true, paymentConfig: devStore.paymentConfig });
 });
