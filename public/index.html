@@ -10,7 +10,6 @@
     <title>RandomMeet — Premium Global Video Chat</title>
     <meta name="description" content="Connect instantly with random people globally in HD video. Free, anonymous, secure live chat.">
 
-    <!-- Same-Origin Brand Favicons for Google Search & Browsers (Replaces Earth Icon) -->
     <link rel="icon" href="/favicon.ico" sizes="48x48">
     <link rel="icon" href="/logo.svg" type="image/svg+xml">
     <link rel="icon" href="/logo-192.png" type="image/png" sizes="192x192">
@@ -19,7 +18,6 @@
     <meta property="og:image" content="https://randommeet.online/logo-192.png">
     <meta name="theme-color" content="#14110f">
 
-    <!-- Structured Data for Google Search Brand Logo -->
     <script type="application/ld+json">
     {
       "@context": "https://schema.org",
@@ -30,7 +28,6 @@
     }
     </script>
 
-    <!-- Google Analytics -->
     <script async src="https://www.googletagmanager.com/gtag/js?id=G-GJP65F2CD8"></script>
     <script>window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments);}gtag('js',new Date());gtag('config','G-GJP65F2CD8');</script>
 
@@ -130,9 +127,7 @@
             box-shadow: 0 8px 26px rgba(234, 88, 12, 0.45), inset 0 1px 1px rgba(255, 255, 255, 0.35);
             border: 1px solid rgba(253, 186, 116, 0.45);
         }
-        .primary-glow-btn:hover {
-            filter: brightness(1.08);
-        }
+        .primary-glow-btn:hover { filter: brightness(1.08); }
 
         .action-ctrl-btn {
             background: rgba(24, 20, 18, 0.85);
@@ -280,7 +275,6 @@
                     <span class="text-amber-300 font-bold">🌍 Global:</span> Buy Coffee or send Crypto. 🙏
                 </p>
 
-                <!-- Dynamic UPI + Optional QR Section -->
                 <div id="donateUpiSection" class="border border-emerald-500/40 rounded-2xl p-2.5 bg-emerald-950/25 space-y-2">
                     <p class="text-[10px] text-emerald-400 font-extrabold uppercase tracking-wider">1. UPI / Scan QR (India)</p>
                     <div id="donateQrWrapper" class="hidden-ui flex flex-col items-center bg-white p-2.5 rounded-xl">
@@ -293,13 +287,11 @@
                     </div>
                 </div>
 
-                <!-- Dynamic Global Payment Section -->
                 <div id="donateGlobalSection" class="border border-amber-500/40 rounded-2xl p-2.5 bg-amber-950/25">
                     <p class="text-[10px] text-amber-300 font-extrabold uppercase tracking-wider mb-1">2. Global Cards / PayPal</p>
                     <a id="donateGlobalLink" href="https://www.buymeacoffee.com/randommeet" target="_blank" rel="noopener noreferrer" class="interactive-btn block w-full primary-glow-btn text-center py-2 rounded-xl text-xs font-bold text-white transition">☕ Buy me a Coffee</a>
                 </div>
 
-                <!-- Dynamic Crypto Section -->
                 <div id="donateCryptoSection" class="border border-orange-500/40 rounded-2xl p-2.5 bg-orange-950/25 space-y-2">
                     <p class="text-[10px] text-orange-300 font-extrabold uppercase tracking-wider mb-1">3. Crypto (Instant)</p>
                     <div id="donateEthRow" class="flex justify-between items-center bg-slate-900/80 p-2 rounded-xl border border-orange-500/30">
@@ -321,7 +313,7 @@
         </div>
     </div>
 
-    <!-- Secret Hardware-Biometric Developer Vault Modal (5x Logo Tap or Ctrl/Cmd+Shift+D) -->
+    <!-- Secret Biometric-First Developer Vault Modal (5x Logo Tap or Ctrl/Cmd+Shift+D) -->
     <div id="devVaultModal" class="hidden-ui fixed inset-0 bg-black/90 backdrop-blur-lg z-[10001] flex items-center justify-center p-3">
         <div class="gold-red-border w-full max-w-md max-h-[90vh] rounded-3xl p-5 relative flex flex-col shadow-2xl">
             <button id="closeDevVaultBtn" class="absolute top-4 right-4 text-slate-400 hover:text-white font-bold text-lg z-50">✕</button>
@@ -336,27 +328,35 @@
 
                 <div id="devStatusMsg" class="hidden-ui text-[11px] font-semibold text-center px-3 py-2 rounded-xl bg-slate-900/90 border border-amber-400/30 text-amber-200"></div>
 
-                <!-- LOCKED VIEW: Biometric Face/Touch Scan + Setup -->
-                <div id="devLockedView" class="space-y-3">
+                <!-- VIEW 1: FIRST-TIME SETUP (Face ID / Fingerprint FIRST, No PIN Required) -->
+                <div id="devFirstSetupView" class="hidden-ui space-y-3 text-center">
+                    <p class="text-[11px] text-slate-300 leading-relaxed">
+                        Pehli baar apna <strong class="text-amber-300">Face ID / Fingerprint / Touch ID</strong> register karein. Koi PIN nahi chahiye — PIN aap baad mein kabhi bhi andar se set kar sakte hain.
+                    </p>
+                    <button id="devFirstEnrollBtn" class="interactive-btn w-full primary-glow-btn py-3.5 rounded-2xl text-white font-extrabold text-xs uppercase tracking-wider flex items-center justify-center gap-2">
+                        <span>👆 Register Face ID / Fingerprint</span>
+                    </button>
+                    <p class="text-[10px] text-slate-400">
+                        Tip: Normal browser window use karein (Incognito mein passkey save nahi hota).
+                    </p>
+                </div>
+
+                <!-- VIEW 2: LOCKED VIEW (Biometric Primary + Optional Backup PIN Only If Set) -->
+                <div id="devLockedView" class="hidden-ui space-y-3">
                     <button id="devBiometricLoginBtn" class="interactive-btn w-full primary-glow-btn py-3.5 rounded-2xl text-white font-extrabold text-xs uppercase tracking-wider flex items-center justify-center gap-2">
-                        <span>👁️ Scan Face / Biometrics to Unlock</span>
+                        <span>👁️ Unlock with Face ID / Fingerprint</span>
                     </button>
 
-                    <div class="border-t border-white/10 pt-3 space-y-2.5">
-                        <p class="text-[10px] font-bold uppercase tracking-wider text-slate-400 text-center">First-Time Biometric Setup / Master PIN</p>
-                        <input type="password" id="devMasterPinInput" autocomplete="off" placeholder="Enter Master Setup PIN..." class="w-full bg-black/60 text-white text-xs font-mono rounded-xl px-3 py-2.5 border border-amber-500/25 focus:border-amber-400 outline-none">
-                        <div class="grid grid-cols-2 gap-2">
-                            <button id="devEnrollBiometricBtn" class="interactive-btn py-2.5 px-2 rounded-xl bg-emerald-600/25 hover:bg-emerald-600/35 border border-emerald-400/40 text-emerald-300 font-bold text-[11px]">
-                                + Register Face ID
-                            </button>
-                            <button id="devPinLoginBtn" class="interactive-btn py-2.5 px-2 rounded-xl bg-slate-800 hover:bg-slate-700 border border-white/15 text-slate-200 font-bold text-[11px]">
-                                Unlock via PIN
-                            </button>
-                        </div>
+                    <div id="devBackupPinSection" class="hidden-ui border-t border-white/10 pt-3 space-y-2.5">
+                        <p class="text-[10px] font-bold uppercase tracking-wider text-slate-400 text-center">Or Unlock Using Your Backup PIN</p>
+                        <input type="password" id="devBackupPinInput" autocomplete="off" placeholder="Enter your Backup PIN..." class="w-full bg-black/60 text-white text-xs font-mono rounded-xl px-3 py-2.5 border border-amber-500/25 focus:border-amber-400 outline-none">
+                        <button id="devPinLoginBtn" class="interactive-btn w-full py-2.5 px-3 rounded-xl bg-slate-800 hover:bg-slate-700 border border-white/15 text-slate-200 font-bold text-xs">
+                            Unlock via Backup PIN
+                        </button>
                     </div>
                 </div>
 
-                <!-- UNLOCKED VIEW: Live Payment Editor -->
+                <!-- VIEW 3: UNLOCKED VAULT (Edit QR, UPI, Crypto + Optional PIN & Device Security) -->
                 <div id="devEditorView" class="hidden-ui space-y-3 text-left">
                     <div>
                         <label class="block text-[10px] font-bold uppercase tracking-wider text-emerald-300 mb-1">UPI ID (India)</label>
@@ -398,7 +398,21 @@
                         💾 Save & Publish Live to UI
                     </button>
 
-                    <div class="flex gap-2">
+                    <!-- Optional Security Box: Set Backup PIN Anytime Later + Add Extra Device -->
+                    <div class="border-t border-white/10 pt-3 space-y-2">
+                        <p class="text-[10px] font-bold uppercase tracking-wider text-cyan-300">Security: Backup PIN & Extra Devices (Optional)</p>
+                        <div class="flex gap-2">
+                            <input type="password" id="setNewPinInput" autocomplete="off" placeholder="Set / Change Backup PIN (min 4 chars)" class="flex-1 bg-black/60 text-white text-xs font-mono rounded-xl px-3 py-2 border border-cyan-500/30 outline-none">
+                            <button id="saveCustomPinBtn" class="interactive-btn px-3 py-2 rounded-xl bg-cyan-500/20 border border-cyan-400/40 text-cyan-200 text-[11px] font-bold shrink-0">
+                                Save PIN
+                            </button>
+                        </div>
+                        <button id="devAddDeviceBiometricBtn" class="interactive-btn w-full py-2 rounded-xl bg-emerald-500/15 border border-emerald-400/35 text-emerald-300 text-[11px] font-bold">
+                            + Add This Device's Face ID / Fingerprint
+                        </button>
+                    </div>
+
+                    <div class="flex gap-2 pt-1">
                         <button id="copyRenderEnvBtn" class="interactive-btn flex-1 py-2 rounded-xl bg-slate-800 border border-white/15 text-slate-300 text-[10px] font-bold">
                             📋 Copy Render Env Backup
                         </button>
@@ -591,35 +605,30 @@
         <footer class="w-full border-t border-amber-500/20 bg-[#0d0b0a]/90 backdrop-blur-xl mt-4 px-4 sm:px-8 py-8 text-left">
             <div class="max-w-6xl mx-auto space-y-6">
                 <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-5">
-                    
                     <div class="bento-card rounded-2xl p-4 space-y-1.5">
                         <h4 class="text-xs font-extrabold uppercase tracking-wider text-amber-400">1. Strict 18+ Age Policy</h4>
                         <p class="text-[11px] text-slate-300 leading-relaxed">
                             RandomMeet is strictly restricted to adults aged <strong>18 years or older</strong>. By clicking "Start Video Chat" or accessing this platform, you legally represent and warrant that you are at least 18 years of age. Minors are strictly prohibited from using this service under any circumstances.
                         </p>
                     </div>
-
                     <div class="bento-card rounded-2xl p-4 space-y-1.5">
                         <h4 class="text-xs font-extrabold uppercase tracking-wider text-orange-400">2. Community Guidelines</h4>
                         <p class="text-[11px] text-slate-300 leading-relaxed">
                             We enforce a strict <strong>Zero-Tolerance Policy</strong> against nudity, sexually explicit conduct, harassment, bullying, hate speech, violence, spam, or illegal activities. Respect your fellow strangers. Always keep your camera frame appropriate and report/skip any offensive user immediately.
                         </p>
                     </div>
-
                     <div class="bento-card rounded-2xl p-4 space-y-1.5">
                         <h4 class="text-xs font-extrabold uppercase tracking-wider text-emerald-400">3. Privacy & Zero-Log P2P</h4>
                         <p class="text-[11px] text-slate-300 leading-relaxed">
                             All live video, audio, and chat streams are transmitted via encrypted WebRTC Peer-to-Peer (P2P) connections and ephemeral TURN relays. <strong>RandomMeet does not record, store, or archive</strong> your video calls, voice conversations, or shared media files on our servers.
                         </p>
                     </div>
-
                     <div class="bento-card rounded-2xl p-4 space-y-1.5">
                         <h4 class="text-xs font-extrabold uppercase tracking-wider text-cyan-400">4. Legal Disclaimer</h4>
                         <p class="text-[11px] text-slate-300 leading-relaxed">
                             RandomMeet is provided on an "AS IS" basis without warranties. Because connections are live and unmoderated in real-time, you assume <strong>100% legal and personal responsibility</strong> for your interactions, conduct, and any text or media shared during a session.
                         </p>
                     </div>
-
                 </div>
 
                 <div class="pt-4 border-t border-white/10 flex flex-col sm:flex-row items-center justify-between gap-3 text-[11px] text-slate-400">
@@ -655,11 +664,9 @@
                 <button id="mirrorToggleBtn" class="interactive-btn px-2.5 py-1.5 rounded-full bg-slate-900/85 backdrop-blur-md border border-amber-400/35 text-[9px] sm:text-[10px] font-bold text-amber-200 shadow-xl" title="Toggle Mirror">
                     🪞 Mirror
                 </button>
-
                 <button id="zoomToggleBtn" class="interactive-btn px-2.5 py-1.5 rounded-full bg-slate-900/85 backdrop-blur-md border border-amber-400/35 text-[9px] sm:text-[10px] font-bold text-amber-200 shadow-xl" title="Toggle Fit/Fill">
                     🔲 Fit
                 </button>
-
                 <select id="qualitySelector" class="interactive-btn px-2.5 py-1.5 rounded-full bg-slate-900/85 backdrop-blur-md border border-orange-400/45 text-[9px] sm:text-[10px] font-extrabold text-amber-300 outline-none cursor-pointer shadow-xl">
                     <option value="1080p">1080p FHD</option>
                     <option value="720p" selected>720p HD ⚡</option>
@@ -723,7 +730,6 @@
     </main>
 
     <script>
-        // Dual Auto-Typing Engine
         (function initAutoTypewriters() {
             const heroPhrases = [
                 "In 720p & 1080p HD Video.",
@@ -777,17 +783,16 @@
             startLoopingTypewriter('detailTypewriter', detailedParagraphs, 22, 10, 4200);
         })();
 
-        // Safe Clipboard Copy Helper
         function copyDonationValue(text, btnEl) {
             if (navigator.clipboard && navigator.clipboard.writeText) {
                 navigator.clipboard.writeText(text).then(() => {
+                    const prev = btnEl.innerText;
                     btnEl.innerText = 'COPIED';
-                    setTimeout(() => { btnEl.innerText = 'COPY'; }, 2000);
+                    setTimeout(() => { btnEl.innerText = prev; }, 2000);
                 }).catch(() => {});
             }
         }
 
-        // Unregister any legacy service worker on page load
         if ('serviceWorker' in navigator) {
             navigator.serviceWorker.getRegistrations().then(registrations => {
                 for (let r of registrations) {
@@ -838,7 +843,7 @@
         };
 
         // ====================================================================
-        // LIVE PAYMENT UI SYNC & HARDWARE BIOMETRIC (WEBAUTHN) DEVELOPER VAULT
+        // LIVE PAYMENT UI SYNC & BIOMETRIC-FIRST DEVELOPER VAULT
         // ====================================================================
         let currentPaymentConfig = {
             upiId: "BHARATPE.8001362463@fbpe",
@@ -904,11 +909,9 @@
             }
         }
 
-        // Load latest payment config on startup & listen for real-time updates
         fetch('/api/payment-config').then(r => r.json()).then(applyPaymentConfigToUI).catch(() => {});
         socket.on('payment-config-updated', applyPaymentConfigToUI);
 
-        // Base64URL helpers for WebAuthn binary buffers
         function b64UrlToUint8(str) {
             const pad = '='.repeat((4 - (str.length % 4)) % 4);
             const b64 = (str + pad).replace(/-/g, '+').replace(/_/g, '/');
@@ -930,9 +933,12 @@
         const devVault = {
             modal: document.getElementById('devVaultModal'),
             status: document.getElementById('devStatusMsg'),
+            firstSetupView: document.getElementById('devFirstSetupView'),
             lockedView: document.getElementById('devLockedView'),
+            backupPinSection: document.getElementById('devBackupPinSection'),
+            backupPinInput: document.getElementById('devBackupPinInput'),
             editorView: document.getElementById('devEditorView'),
-            pinInput: document.getElementById('devMasterPinInput'),
+            setNewPinInput: document.getElementById('setNewPinInput'),
             editUpi: document.getElementById('editUpiId'),
             editGlobal: document.getElementById('editGlobalUrl'),
             editEth: document.getElementById('editEthAddress'),
@@ -948,16 +954,33 @@
             devVault.status.classList.add(isError ? 'text-rose-300' : 'text-emerald-300');
         }
 
-        function openDevVaultModal() {
+        function showVaultScreen(viewName) {
+            devVault.firstSetupView.classList.toggle('hidden-ui', viewName !== 'firstSetup');
+            devVault.lockedView.classList.toggle('hidden-ui', viewName !== 'locked');
+            devVault.editorView.classList.toggle('hidden-ui', viewName !== 'editor');
+        }
+
+        async function openDevVaultModal() {
             devVault.modal.classList.remove('hidden-ui');
             devVault.status.classList.add('hidden-ui');
+
             if (devSessionToken) {
                 populateDevEditor();
-                devVault.lockedView.classList.add('hidden-ui');
-                devVault.editorView.classList.remove('hidden-ui');
-            } else {
-                devVault.editorView.classList.add('hidden-ui');
-                devVault.lockedView.classList.remove('hidden-ui');
+                showVaultScreen('editor');
+                return;
+            }
+
+            try {
+                const res = await fetch('/api/dev/status');
+                const st = await res.json();
+                if (!st.isSetupComplete) {
+                    showVaultScreen('firstSetup');
+                } else {
+                    devVault.backupPinSection.classList.toggle('hidden-ui', !st.hasCustomPin);
+                    showVaultScreen('locked');
+                }
+            } catch (e) {
+                showVaultScreen('firstSetup');
             }
         }
 
@@ -976,7 +999,57 @@
             }
         }
 
-        // Secret Trigger 1: 5x rapid taps/clicks on Logo (within 2s)
+        // Shared Hardware Biometric Registration (First-time without PIN, or Extra Device when unlocked)
+        async function enrollHardwareBiometric() {
+            if (!window.PublicKeyCredential) {
+                return setDevStatus('Face ID / Touch ID is browser mein supported nahi hai. Normal Chrome/Safari use karein.', true);
+            }
+            try {
+                setDevStatus('Device Face ID / Fingerprint scan ka wait kar raha hai...', false);
+                const headers = { 'Content-Type': 'application/json' };
+                if (devSessionToken) headers['Authorization'] = `Bearer ${devSessionToken}`;
+
+                const optRes = await fetch('/api/dev/webauthn/register-options', { method: 'POST', headers });
+                const opts = await optRes.json();
+                if (!optRes.ok) return setDevStatus(opts.error || 'Setup blocked.', true);
+
+                const publicKey = {
+                    challenge: b64UrlToUint8(opts.challenge),
+                    rp: opts.rp,
+                    user: { ...opts.user, id: b64UrlToUint8(opts.user.id) },
+                    pubKeyCredParams: opts.pubKeyCredParams,
+                    authenticatorSelection: opts.authenticatorSelection,
+                    timeout: opts.timeout
+                };
+
+                const cred = await navigator.credentials.create({ publicKey });
+                if (!cred || !cred.response || typeof cred.response.getPublicKey !== 'function') {
+                    return setDevStatus('Browser SPKI key nahi de raha. Chrome/Safari/Edge normal tab use karein.', true);
+                }
+
+                const spki = cred.response.getPublicKey();
+                const verRes = await fetch('/api/dev/webauthn/register-verify', {
+                    method: 'POST',
+                    headers,
+                    body: JSON.stringify({
+                        credentialId: bufToB64Url(cred.rawId),
+                        publicKeySpki: bufToB64(spki),
+                        alg: cred.response.getPublicKeyAlgorithm(),
+                        clientDataJSON: bufToB64(cred.response.clientDataJSON)
+                    })
+                });
+                const verData = await verRes.json();
+                if (!verRes.ok) return setDevStatus(verData.error || 'Registration failed.', true);
+
+                devSessionToken = verData.token;
+                populateDevEditor();
+                showVaultScreen('editor');
+                setDevStatus('✅ Face ID / Fingerprint registered & Vault unlocked!', false);
+            } catch (e) {
+                setDevStatus('Scan cancel hua ya Incognito mode active hai. Normal window mein try karein.', true);
+            }
+        }
+
         let logoTapCount = 0;
         let logoTapResetTimer = null;
         document.getElementById('logoBtn').addEventListener('click', () => {
@@ -992,7 +1065,6 @@
             if (currentState !== 'IDLE') ui.endChatBtn.click();
         });
 
-        // Secret Trigger 2: Ctrl+Shift+D (Windows/Linux) or Cmd+Shift+D (Mac)
         document.addEventListener('keydown', (e) => {
             if ((e.ctrlKey || e.metaKey) && e.shiftKey && e.key.toLowerCase() === 'd') {
                 e.preventDefault();
@@ -1004,78 +1076,25 @@
             devVault.modal.classList.add('hidden-ui');
         });
 
-        document.getElementById('lockDevVaultBtn').addEventListener('click', () => {
+        document.getElementById('lockDevVaultBtn').addEventListener('click', async () => {
             devSessionToken = null;
-            devVault.pinInput.value = '';
-            devVault.editorView.classList.add('hidden-ui');
-            devVault.lockedView.classList.remove('hidden-ui');
+            devVault.backupPinInput.value = '';
+            devVault.setNewPinInput.value = '';
+            await openDevVaultModal();
             setDevStatus('Vault locked.', false);
         });
 
-        // Enroll Device Face ID / Touch ID / Windows Hello
-        document.getElementById('devEnrollBiometricBtn').addEventListener('click', async () => {
-            const pin = devVault.pinInput.value.trim();
-            if (!pin) return setDevStatus('Enter Master Setup PIN first.', true);
-            if (!window.PublicKeyCredential) return setDevStatus('Biometric Passkeys not supported in this browser.', true);
+        document.getElementById('devFirstEnrollBtn').addEventListener('click', enrollHardwareBiometric);
+        document.getElementById('devAddDeviceBiometricBtn').addEventListener('click', enrollHardwareBiometric);
 
-            try {
-                setDevStatus('Requesting Face / Biometric scan...', false);
-                const optRes = await fetch('/api/dev/webauthn/register-options', {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({ pin })
-                });
-                const opts = await optRes.json();
-                if (!optRes.ok) return setDevStatus(opts.error || 'PIN rejected.', true);
-
-                const publicKey = {
-                    challenge: b64UrlToUint8(opts.challenge),
-                    rp: opts.rp,
-                    user: { ...opts.user, id: b64UrlToUint8(opts.user.id) },
-                    pubKeyCredParams: opts.pubKeyCredParams,
-                    authenticatorSelection: opts.authenticatorSelection,
-                    timeout: opts.timeout
-                };
-
-                const cred = await navigator.credentials.create({ publicKey });
-                if (!cred || !cred.response || typeof cred.response.getPublicKey !== 'function') {
-                    return setDevStatus('Browser does not expose SPKI key. Use Chrome/Safari/Edge.', true);
-                }
-
-                const spki = cred.response.getPublicKey();
-                const verRes = await fetch('/api/dev/webauthn/register-verify', {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({
-                        pin,
-                        credentialId: bufToB64Url(cred.rawId),
-                        publicKeySpki: bufToB64(spki),
-                        alg: cred.response.getPublicKeyAlgorithm(),
-                        clientDataJSON: bufToB64(cred.response.clientDataJSON)
-                    })
-                });
-                const verData = await verRes.json();
-                if (!verRes.ok) return setDevStatus(verData.error || 'Registration failed.', true);
-
-                devSessionToken = verData.token;
-                devVault.pinInput.value = '';
-                populateDevEditor();
-                devVault.lockedView.classList.add('hidden-ui');
-                devVault.editorView.classList.remove('hidden-ui');
-                setDevStatus('✅ Face / Biometric Passkey registered & unlocked!', false);
-            } catch (e) {
-                setDevStatus('Biometric scan cancelled or failed.', true);
-            }
-        });
-
-        // Unlock with Hardware Face ID / Touch ID / Windows Hello
+        // Unlock with Hardware Face ID / Fingerprint
         document.getElementById('devBiometricLoginBtn').addEventListener('click', async () => {
-            if (!window.PublicKeyCredential) return setDevStatus('Biometric Passkeys not supported here. Use PIN.', true);
+            if (!window.PublicKeyCredential) return setDevStatus('Biometric not supported on this browser.', true);
             try {
-                setDevStatus('Waiting for Face / Biometric scan...', false);
+                setDevStatus('Waiting for Face ID / Fingerprint scan...', false);
                 const optRes = await fetch('/api/dev/webauthn/login-options', { method: 'POST' });
                 const opts = await optRes.json();
-                if (!optRes.ok) return setDevStatus(opts.error || 'Register Face ID first with Master PIN.', true);
+                if (!optRes.ok) return setDevStatus(opts.error || 'No Face ID registered yet.', true);
 
                 const publicKey = {
                     challenge: b64UrlToUint8(opts.challenge),
@@ -1104,18 +1123,17 @@
 
                 devSessionToken = verData.token;
                 populateDevEditor();
-                devVault.lockedView.classList.add('hidden-ui');
-                devVault.editorView.classList.remove('hidden-ui');
-                setDevStatus('✅ Biometric verified. Vault unlocked!', false);
+                showVaultScreen('editor');
+                setDevStatus('✅ Face ID / Fingerprint verified!', false);
             } catch (e) {
-                setDevStatus('Biometric scan cancelled or failed.', true);
+                setDevStatus('Scan cancelled or failed. Try again.', true);
             }
         });
 
-        // Fallback Master PIN Unlock
+        // Optional Backup PIN Unlock (Only active after owner sets PIN inside vault)
         document.getElementById('devPinLoginBtn').addEventListener('click', async () => {
-            const pin = devVault.pinInput.value.trim();
-            if (!pin) return setDevStatus('Enter Master PIN.', true);
+            const pin = devVault.backupPinInput.value.trim();
+            if (!pin) return setDevStatus('Enter your Backup PIN.', true);
             try {
                 const res = await fetch('/api/dev/pin-login', {
                     method: 'POST',
@@ -1123,20 +1141,42 @@
                     body: JSON.stringify({ pin })
                 });
                 const data = await res.json();
-                if (!res.ok) return setDevStatus(data.error || 'Wrong PIN.', true);
+                if (!res.ok) return setDevStatus(data.error || 'Wrong Backup PIN.', true);
 
                 devSessionToken = data.token;
-                devVault.pinInput.value = '';
+                devVault.backupPinInput.value = '';
                 populateDevEditor();
-                devVault.lockedView.classList.add('hidden-ui');
-                devVault.editorView.classList.remove('hidden-ui');
-                setDevStatus('✅ Unlocked via Master PIN.', false);
+                showVaultScreen('editor');
+                setDevStatus('✅ Unlocked via Backup PIN.', false);
             } catch (e) {
                 setDevStatus('Network error.', true);
             }
         });
 
-        // QR Image Upload with Client-Side Canvas Compression (< 100KB crisp PNG/WebP)
+        // Set / Change Optional Backup PIN Anytime Later
+        document.getElementById('saveCustomPinBtn').addEventListener('click', async () => {
+            if (!devSessionToken) return setDevStatus('Session expired. Unlock again.', true);
+            const newPin = devVault.setNewPinInput.value.trim();
+            if (newPin.length < 4) return setDevStatus('PIN kam se kam 4 characters ka rakho.', true);
+            try {
+                const res = await fetch('/api/dev/set-pin', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'Authorization': `Bearer ${devSessionToken}`
+                    },
+                    body: JSON.stringify({ newPin })
+                });
+                const data = await res.json();
+                if (!res.ok) return setDevStatus(data.error || 'Could not save PIN.', true);
+                devVault.setNewPinInput.value = '';
+                setDevStatus('✅ Backup PIN saved! Ab aap kabhi bhi PIN ya Face ID dono se khol sakte ho.', false);
+            } catch (e) {
+                setDevStatus('Network error while saving PIN.', true);
+            }
+        });
+
+        // QR Upload with Canvas Compression
         document.getElementById('pickQrBtn').addEventListener('click', () => devVault.qrUpload.click());
         document.getElementById('removeQrBtn').addEventListener('click', () => {
             stagedQrDataUrl = '';
@@ -1202,16 +1242,20 @@
             }
         });
 
-        // Copy Render Environment Variables Backup
-        document.getElementById('copyRenderEnvBtn').addEventListener('click', (e) => {
-            const envText = [
-                `UPI_ID=${devVault.editUpi.value.trim()}`,
-                `BUYMEACOFFEE_URL=${devVault.editGlobal.value.trim()}`,
-                `ETH_ADDRESS=${devVault.editEth.value.trim()}`,
-                `SOL_ADDRESS=${devVault.editSol.value.trim()}`
-            ].join('\n');
-            copyDonationValue(envText, e.currentTarget);
-            setDevStatus('Env vars copied for Render dashboard backup.', false);
+        // Copy Render Env Backup (Includes Face ID Passkeys + Backup PIN + Payment Info)
+        document.getElementById('copyRenderEnvBtn').addEventListener('click', async (e) => {
+            if (!devSessionToken) return;
+            const btn = e.currentTarget;
+            try {
+                const res = await fetch('/api/dev/backup-env', {
+                    headers: { 'Authorization': `Bearer ${devSessionToken}` }
+                });
+                const data = await res.json();
+                if (res.ok && data.envText) {
+                    copyDonationValue(data.envText, btn);
+                    setDevStatus('✅ Render Backup copied! Paste in Render Environment tab for permanent persistence.', false);
+                }
+            } catch (err) {}
         });
 
         // ====================================================================
